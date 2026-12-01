@@ -21,12 +21,49 @@ uses 1, so capacity is a block count). Needs libcachesim (Linux/WSL/macOS only).
 """
 
 from collections import OrderedDict
+from dataclasses import dataclass
 
 from libcachesim import PluginCache, ReqOp, Request
 
 REPLACEMENT_POLICIES = ("LRU", "FIFO", "LFU")
 WRITE_POLICIES = ("WT", "WB")
 _OPS = {"R": ReqOp.OP_READ, "W": ReqOp.OP_WRITE}
+
+
+@dataclass(frozen=True)
+class CostModel:
+    """Configurable simulation costs (abstract units, not measured hardware time).
+
+    Latency = hits * cache_hit_cost
+            + backing reads * backing_read_cost    (every miss, incl. write-allocate)
+            + backing writes * backing_write_cost  (WT writes + dirty evictions + flushes)
+            + policy switches * switch_overhead_cost
+    A miss pays only the backing read, not an extra cache_hit_cost. The defaults
+    are placeholders; keep one CostModel fixed across all compared policies.
+    """
+
+    cache_hit_cost: float = 1.0
+    backing_read_cost: float = 100.0
+    backing_write_cost: float = 100.0
+    switch_overhead_cost: float = 0.0
+
+    def __post_init__(self):
+        for name in ("cache_hit_cost", "backing_read_cost",
+                     "backing_write_cost", "switch_overhead_cost"):
+            if getattr(self, name) < 0:
+                raise ValueError(f"{name} must be >= 0")
+
+    def latency(self, hits=0, backing_reads=0, backing_writes=0, switches=0) -> float:
+        """Latency for the given event counts. Pass per-window diffs for a window."""
+        return (hits * self.cache_hit_cost
+                + backing_reads * self.backing_read_cost
+                + backing_writes * self.backing_write_cost
+                + switches * self.switch_overhead_cost)
+
+    def latency_from_stats(self, stats: dict) -> float:
+        """Latency for a `Cache.get_stats()` dict (cumulative, or a diff of two)."""
+        return self.latency(stats["hits"], stats["backing_reads"],
+                            stats["backing_writes"], stats["switches"])
 
 
 def _field(req, name, default=None):
@@ -43,9 +80,11 @@ def _check(value, allowed, what) -> str:
 
 
 class Cache:
-    def __init__(self, capacity: int, replacement: str = "LRU", write_policy: str = "WT"):
+    def __init__(self, capacity: int, replacement: str = "LRU", write_policy: str = "WT",
+                 cost_model: CostModel = None):
         """`capacity` is in size units; with size=1 requests it is a block count."""
         self.capacity = capacity
+        self.cost_model = cost_model if cost_model is not None else CostModel()
         self._replacement = _check(replacement, REPLACEMENT_POLICIES, "replacement")
         self._write_policy = _check(write_policy, WRITE_POLICIES, "write_policy")
 
@@ -54,17 +93,24 @@ class Cache:
         self._arrival = OrderedDict()  # insertion order, never reordered (FIFO)
         self._freq = {}                # hits+1 per key (LFU)
         self._dirty = set()            # keys modified but not yet written back
+        self._size = {}                # key -> size, for byte accounting
 
-        # Cumulative event counters (the environment diffs these per window).
+        # Cumulative event counters (diff two get_stats() with Cache.diff).
         self.hits = 0
         self.misses = 0
-        self.read_requests = 0
-        self.write_requests = 0
-        self.backing_reads = 0     # every miss loads the block (incl. write-allocate)
-        self.wt_writes = 0         # write-through: one backing write per write request
-        self.dirty_evictions = 0   # write-back: dirty victim written on eviction
-        self.flush_writes = 0      # dirty blocks written by flush_all / WB->WT switch
-        self.switches = 0          # set_policy calls that changed the pair
+        self.reads = 0
+        self.writes = 0
+        self.evictions = 0              # all evictions, clean and dirty
+        self.dirty_evictions = 0        # WB: dirty victim written on eviction
+        self.backing_store_reads = 0    # every miss loads the block (incl. write-allocate)
+        self.wt_writes = 0              # WT: one backing write per write request
+        self.write_policy_flushes = 0   # dirty blocks flushed by a WB -> WT switch
+        self.final_flush_writes = 0     # dirty blocks flushed by flush_all / end_trace
+        self.bytes_read = 0
+        self.bytes_written = 0
+        self.replacement_switches = 0
+        self.write_policy_switches = 0
+        self.switches = 0               # set_policy calls that changed the pair
 
         self._cache = PluginCache(
             cache_size=capacity,
@@ -103,7 +149,11 @@ class Cache:
         if (new_repl, new_write) == self.policy:
             return
         if self._write_policy == "WB" and new_write == "WT":
-            self.flush_all()
+            self.write_policy_flushes += self._flush_dirty()
+        if new_repl != self._replacement:
+            self.replacement_switches += 1
+        if new_write != self._write_policy:
+            self.write_policy_switches += 1
         self._replacement, self._write_policy = new_repl, new_write
         self.switches += 1
 
@@ -126,9 +176,12 @@ class Cache:
         else:  # LFU: lowest count; min() takes the first minimum, i.e. the LRU one
             victim = min(self._recency, key=self._freq.__getitem__)
         del self._recency[victim], self._arrival[victim], self._freq[victim]
+        self.evictions += 1
         if victim in self._dirty:
             self._dirty.discard(victim)
             self.dirty_evictions += 1
+            self.bytes_written += self._size[victim]
+        del self._size[victim]
         return victim
 
     # --- public API --------------------------------------------------------
@@ -146,9 +199,10 @@ class Cache:
         if op not in _OPS:
             raise ValueError(f"op must be 'R' or 'W', got {op!r}")
         key = int(_field(req, "key"))
+        size = int(_field(req, "size", 1))
         lib_req = Request(
             obj_id=key,
-            obj_size=int(_field(req, "size", 1)),
+            obj_size=size,
             clock_time=int(_field(req, "request_id", self.requests)),
             op=_OPS[op],
         )
@@ -157,41 +211,88 @@ class Cache:
             self.hits += 1
         else:
             self.misses += 1
-            self.backing_reads += 1
+            self.backing_store_reads += 1
+            self.bytes_read += size
+            self._size[key] = size
 
         if op == "R":
-            self.read_requests += 1
+            self.reads += 1
         else:
-            self.write_requests += 1
+            self.writes += 1
             if self._write_policy == "WB":
                 self._dirty.add(key)
             else:
                 self.wt_writes += 1
+                self.bytes_written += size
         return hit
 
-    def flush_all(self) -> int:
+    def _flush_dirty(self) -> int:
         """Write every dirty block to the backing store. Returns how many."""
         n = len(self._dirty)
-        self.flush_writes += n
+        self.bytes_written += sum(self._size[k] for k in self._dirty)
         self._dirty.clear()
         return n
 
+    def flush_all(self) -> int:
+        """Final flush: write all dirty blocks, counted as `final_flush_writes`."""
+        n = self._flush_dirty()
+        self.final_flush_writes += n
+        return n
+
+    def end_trace(self) -> dict:
+        """Flush remaining dirty blocks and return final stats. Call once per run,
+        so write-back is not credited for writes it merely deferred past the end."""
+        self.flush_all()
+        return self.get_stats()
+
+    @property
+    def backing_store_writes(self) -> int:
+        return (self.wt_writes + self.dirty_evictions
+                + self.write_policy_flushes + self.final_flush_writes)
+
     def get_stats(self) -> dict:
-        """Cumulative counters plus current state. Diff two calls for a window."""
+        """Cumulative counters plus current state. Use `Cache.diff` for a window."""
+        writes_out = self.backing_store_writes
         return {
+            "estimated_io_latency": self.cost_model.latency(
+                self.hits, self.backing_store_reads, writes_out, self.switches),
             "requests": self.requests,
             "hits": self.hits,
             "misses": self.misses,
-            "read_requests": self.read_requests,
-            "write_requests": self.write_requests,
-            "backing_reads": self.backing_reads,
-            "wt_writes": self.wt_writes,
+            "reads": self.reads,
+            "writes": self.writes,
+            "evictions": self.evictions,
             "dirty_evictions": self.dirty_evictions,
-            "flush_writes": self.flush_writes,
-            "backing_writes": self.wt_writes + self.dirty_evictions + self.flush_writes,
+            "backing_store_reads": self.backing_store_reads,
+            "backing_store_writes": writes_out,
+            "wt_writes": self.wt_writes,
+            "write_policy_flushes": self.write_policy_flushes,
+            "final_flush_writes": self.final_flush_writes,
+            "bytes_read": self.bytes_read,
+            "bytes_written": self.bytes_written,
             "switches": self.switches,
+            "replacement_switches": self.replacement_switches,
+            "write_policy_switches": self.write_policy_switches,
             "dirty_blocks": len(self._dirty),
             "n_objects": len(self._recency),
             "replacement": self._replacement,
             "write_policy": self._write_policy,
         }
+
+    # Keys of get_stats() that only ever grow; everything else is current state.
+    CUMULATIVE = (
+        "estimated_io_latency", "requests", "hits", "misses", "reads", "writes",
+        "evictions", "dirty_evictions", "backing_store_reads", "backing_store_writes",
+        "wt_writes", "write_policy_flushes", "final_flush_writes", "bytes_read",
+        "bytes_written", "switches", "replacement_switches", "write_policy_switches",
+    )
+
+    @staticmethod
+    def diff(before: dict, after: dict) -> dict:
+        """Stats for the span between two get_stats() snapshots: cumulative
+        counters are subtracted, state fields (dirty_blocks, policy, ...) are
+        taken from `after`."""
+        out = dict(after)
+        for k in Cache.CUMULATIVE:
+            out[k] = after[k] - before[k]
+        return out

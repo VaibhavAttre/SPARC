@@ -89,13 +89,13 @@ def test_write_back_dirty_eviction_counts_a_backing_write():
     cache = Cache(capacity=2, replacement="LRU", write_policy="WB")
     acc(cache, [("W", 1), ("R", 2)])
     s = cache.get_stats()
-    assert (s["dirty_blocks"], s["backing_writes"]) == (1, 0)  # write deferred
+    assert (s["dirty_blocks"], s["backing_store_writes"]) == (1, 0)  # write deferred
 
     acc(cache, [("R", 3)], start=2)  # evicts LRU key 1, which is dirty
     s = cache.get_stats()
-    assert s["dirty_evictions"] == 1 and s["backing_writes"] == 1
+    assert s["dirty_evictions"] == 1 and s["backing_store_writes"] == 1
     assert s["dirty_blocks"] == 0
-    assert (s["misses"], s["backing_reads"], s["write_requests"]) == (3, 3, 1)
+    assert (s["misses"], s["backing_store_reads"], s["writes"]) == (3, 3, 1)
 
 
 def test_clean_eviction_costs_no_backing_write():
@@ -111,8 +111,8 @@ def test_write_through_writes_every_write_and_keeps_nothing_dirty():
     cache = Cache(capacity=2, write_policy="WT")
     assert acc(cache, [("W", 1), ("W", 1)]) == [False, True]  # write miss, write hit
     s = cache.get_stats()
-    assert (s["wt_writes"], s["backing_writes"], s["dirty_blocks"]) == (2, 2, 0)
-    assert (s["backing_reads"], s["hits"]) == (1, 1)  # write-allocate read on the miss
+    assert (s["wt_writes"], s["backing_store_writes"], s["dirty_blocks"]) == (2, 2, 0)
+    assert (s["backing_store_reads"], s["hits"]) == (1, 1)  # write-allocate read on the miss
 
 
 def test_write_back_combines_repeated_writes():
@@ -120,10 +120,10 @@ def test_write_back_combines_repeated_writes():
     wb = Cache(capacity=2, write_policy="WB")
     for c in (wt, wb):
         acc(c, [("W", 1)] * 3)
-    assert wt.get_stats()["backing_writes"] == 3
-    assert wb.get_stats()["backing_writes"] == 0
+    assert wt.get_stats()["backing_store_writes"] == 3
+    assert wb.get_stats()["backing_store_writes"] == 0
     assert wb.flush_all() == 1
-    assert wb.get_stats()["backing_writes"] == 1  # 3 writes became 1
+    assert wb.get_stats()["backing_store_writes"] == 1  # 3 writes became 1
 
 
 def test_flush_all():
@@ -132,7 +132,7 @@ def test_flush_all():
     assert cache.get_stats()["dirty_blocks"] == 2
     assert cache.flush_all() == 2
     s = cache.get_stats()
-    assert (s["dirty_blocks"], s["flush_writes"], s["backing_writes"]) == (0, 2, 2)
+    assert (s["dirty_blocks"], s["final_flush_writes"], s["backing_store_writes"]) == (0, 2, 2)
     assert cache.flush_all() == 0  # nothing left to flush
     assert sorted(cache.keys()) == [1, 2, 3]  # flushing leaves contents untouched
 
@@ -142,19 +142,19 @@ def test_switching_wb_to_wt_flushes_dirty_blocks():
     acc(cache, [("W", 1), ("W", 2)])
     cache.set_policy(write_policy="WT")
     s = cache.get_stats()
-    assert (s["dirty_blocks"], s["flush_writes"], s["switches"]) == (0, 2, 1)
+    assert (s["dirty_blocks"], s["write_policy_flushes"], s["switches"]) == (0, 2, 1)
     assert cache.policy == ("LRU", "WT")
 
     assert cache.access(req(10, 1, "W")) is True  # now write-through: immediate write
     s = cache.get_stats()
-    assert (s["wt_writes"], s["backing_writes"], s["dirty_blocks"]) == (1, 3, 0)
+    assert (s["wt_writes"], s["backing_store_writes"], s["dirty_blocks"]) == (1, 3, 0)
 
 
 def test_switching_wt_to_wb_needs_no_flush_and_counts_switches():
     cache = Cache(capacity=3, write_policy="WT")
     acc(cache, [("W", 1)])
     cache.set_policy("FIFO", "WB")
-    assert cache.get_stats()["flush_writes"] == 0
+    assert cache.get_stats()["write_policy_flushes"] == 0
     assert cache.policy == ("FIFO", "WB")
     cache.set_policy("FIFO", "WB")  # no change: no switch charged
     assert cache.get_stats()["switches"] == 1
@@ -178,7 +178,68 @@ def test_stats_totals_are_consistent():
     acc(cache, [("W", 5), ("R", 5)], start=6)
     s = cache.get_stats()
     assert s["requests"] == s["hits"] + s["misses"] == 8
-    assert s["read_requests"] + s["write_requests"] == 8
-    assert s["backing_reads"] == s["misses"]
-    assert s["backing_writes"] == s["wt_writes"] + s["dirty_evictions"] + s["flush_writes"]
+    assert s["reads"] + s["writes"] == 8
+    assert s["backing_store_reads"] == s["misses"]
+    assert s["backing_store_writes"] == s["wt_writes"] + s["dirty_evictions"] + s["write_policy_flushes"] + s["final_flush_writes"]
     assert s["n_objects"] == 3
+
+
+# --- cost model, counters, end_trace, diff ---------------------------------
+
+from simulator.cache import CostModel
+
+
+def test_cost_model_latency_and_validation():
+    cm = CostModel(cache_hit_cost=1, backing_read_cost=10, backing_write_cost=20,
+                   switch_overhead_cost=5)
+    assert cm.latency(hits=2, backing_reads=3, backing_writes=4, switches=1) == 2 + 30 + 80 + 5
+    with pytest.raises(ValueError):
+        CostModel(backing_read_cost=-1)
+
+
+def test_estimated_io_latency_in_stats():
+    cm = CostModel(1, 10, 20, 5)
+    cache = Cache(capacity=2, write_policy="WT", cost_model=cm)
+    cache.access(req(0, 1, "W"))   # miss: 1 read + 1 WT write
+    cache.access(req(1, 1))        # hit
+    cache.set_policy("LFU")        # 1 switch
+    s = cache.get_stats()
+    assert s["estimated_io_latency"] == 1 * 1 + 1 * 10 + 1 * 20 + 1 * 5
+
+
+def test_eviction_bytes_and_split_switch_counters():
+    cache = Cache(capacity=2, write_policy="WB")
+    cache.access(req(0, 1, "W"))
+    cache.access(req(1, 2))
+    cache.access(req(2, 3))                       # evicts dirty key 1
+    s = cache.get_stats()
+    assert (s["evictions"], s["dirty_evictions"]) == (1, 1)
+    assert (s["bytes_read"], s["bytes_written"]) == (3, 1)
+
+    cache.access(req(3, 3, "W"))                  # key 3 dirty
+    cache.set_policy("FIFO", "WT")                # both dimensions change, 1 dirty block
+    s = cache.get_stats()
+    assert (s["replacement_switches"], s["write_policy_switches"], s["switches"]) == (1, 1, 1)
+    assert (s["write_policy_flushes"], s["final_flush_writes"]) == (1, 0)
+
+
+def test_end_trace_flushes_and_counts_final_writes():
+    cache = Cache(capacity=3, write_policy="WB")
+    run(cache, [1, 2])
+    cache.access(req(9, 1, "W"))
+    before = cache.get_stats()["backing_store_writes"]
+    s = cache.end_trace()
+    assert before == 0
+    assert (s["final_flush_writes"], s["backing_store_writes"], s["dirty_blocks"]) == (1, 1, 0)
+
+
+def test_diff_subtracts_counters_and_keeps_state():
+    cache = Cache(capacity=2)
+    run(cache, [1, 2, 1])
+    a = cache.get_stats()
+    run(cache, [1, 3], start=3)
+    cache.set_policy("LFU")
+    d = Cache.diff(a, cache.get_stats())
+    assert (d["requests"], d["hits"], d["misses"]) == (2, 1, 1)
+    assert d["replacement_switches"] == 1
+    assert d["replacement"] == "LFU" and d["n_objects"] == 2
