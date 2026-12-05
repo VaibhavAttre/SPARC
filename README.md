@@ -396,6 +396,18 @@ pip install numpy pandas gymnasium torch matplotlib pytest
 
 Once `requirements.txt` has been created, use `pip install -r requirements.txt` instead.
 
+### Interactive visualizer
+
+A pygame viewer that runs the real simulator and shows every block, hit, eviction, dirty block and flush as it happens, for any cache size. It runs in WSL/Linux (libCacheSim has no Windows build; WSLg shows the window).
+
+```bash
+pip install pygame
+python -m visualization --workload mixed --capacity 64
+python -m visualization --trace data/zipf.csv --capacity 2000 --write-policy WB
+```
+
+Keys: `space` pause, `right`/`N` step, `up`/`down` speed, `1`/`2`/`3` LRU/LFU/FIFO, `4`/`5` WT/WB, `C` colour mode (state / age / frequency), `F` flush dirty blocks, `R` reset, `Esc` quit. Hover a block for its key, access count and timestamps. Rendering lives only in `visualization/`; the simulator exposes `Cache.add_listener()` and `Cache.get_entries()` and pays nothing when no listener is attached.
+
 ---
 
 ## 9. Implementation Roadmap
@@ -521,3 +533,27 @@ To avoid building the RL code on top of an incorrect simulator, do the following
 ---
 
 *README based on the team's 12-slide “Cache Replacement Optimization” presentation. Implementation details (e.g., request schema, write allocation, reward weights, cost constants, proposed directory layout, and milestone order) are concrete recommendations to make the presentation's design executable.*
+
+---
+
+## 15. TODO / Deferred Work
+
+Living list of things deliberately left for later. Move items up when they become relevant.
+
+### Visualizer (deferred from the MVP)
+- [ ] **Million-block scale:** cell/pixel rendering from a numpy array and an aggregate mode (1 cell = N blocks, coloured by dirty fraction / mean age). The MVP draws one rectangle per occupied block: fine to tens of thousands of blocks, and the grid is clipped (with a warning) when it cannot fit the window.
+- [ ] **Event recording and replay** so the viewer can run natively on Windows without the simulator.
+- [ ] **Agent hook:** a controller interface (`choose(window_stats) -> action_id`) so the RL agent drives policy switching live; show RL reward and per-window latency/writes charts.
+- [ ] Per-window latency and backing-write charts (only rolling hit rate is charted now).
+- [ ] Screenshot / video export from the UI.
+
+### Simulator
+- [ ] Variable object sizes (everything assumes `size = 1`; document or enforce).
+- [ ] Decide the real `CostModel` defaults (currently placeholder 1 / 100 / 100 / 0).
+
+### Evaluation and RL
+- [ ] Baseline runner: six fixed policies, random switcher, oracle, heuristic controller over generated traces.
+- [ ] Gymnasium environment (window of `K` requests per step, state features, reward, `end_trace()` at episode end).
+- [ ] Tabular Q-learning, then DQN; train/validation/test splits on unseen traces.
+- [ ] Experiments and plots from section 7; report estimated latency separately from measured decision overhead.
+- [ ] Tests for the workload generators and the environment.

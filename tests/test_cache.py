@@ -243,3 +243,45 @@ def test_diff_subtracts_counters_and_keeps_state():
     assert (d["requests"], d["hits"], d["misses"]) == (2, 1, 1)
     assert d["replacement_switches"] == 1
     assert d["replacement"] == "LFU" and d["n_objects"] == 2
+
+
+# --- listeners and get_entries ----------------------------------------------
+
+def test_get_entries_metadata_and_logical_timestamps():
+    cache = Cache(capacity=3, write_policy="WB")
+    cache.access(req(10, 1))
+    cache.access(req(11, 2, "W"))
+    cache.access(req(12, 1))
+    e = {x["key"]: x for x in cache.get_entries()}
+    assert [x["key"] for x in cache.get_entries()] == [2, 1]  # LRU first
+    assert (e[1]["freq"], e[1]["inserted"], e[1]["last_access"], e[1]["dirty"]) == (2, 10, 12, False)
+    assert (e[2]["freq"], e[2]["inserted"], e[2]["last_access"], e[2]["dirty"]) == (1, 11, 11, True)
+    assert e[1]["size"] == 1
+
+
+def test_listener_events_in_order():
+    events = []
+    cache = Cache(capacity=1, write_policy="WB")
+    cache.add_listener(events.append)
+    cache.access(req(0, 1, "W"))         # miss, dirty
+    cache.access(req(1, 2))              # evicts dirty 1, then miss on 2
+    cache.access(req(2, 2, "W"))         # hit, dirty
+    cache.set_policy("LFU", "WT")        # flush then policy change
+    kinds = [(e["type"], e.get("key")) for e in events]
+    assert kinds == [("access", 1), ("evict", 1), ("access", 2), ("access", 2),
+                     ("flush", None), ("policy_change", None)]
+    assert events[0]["hit"] is False and events[0]["dirty"] is True
+    assert events[1]["dirty"] is True
+    assert events[3]["hit"] is True
+    assert events[4]["reason"] == "policy_switch" and events[4]["keys"] == [2]
+    assert events[5]["old"] == ("LRU", "WB") and events[5]["new"] == ("LFU", "WT")
+
+
+def test_remove_listener_and_no_listener_is_silent():
+    events = []
+    cache = Cache(capacity=2)
+    cache.add_listener(events.append)
+    cache.access(req(0, 1))
+    cache.remove_listener(events.append)
+    cache.access(req(1, 2))
+    assert len(events) == 1
