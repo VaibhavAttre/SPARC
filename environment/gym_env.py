@@ -7,8 +7,8 @@ One step = one decision window:
     4. the observation and reward are computed from that window.
 An episode is one full trace; the cache is rebuilt only in reset().
 
-Actions:
-    0 LRU+WT   1 LRU+WB   2 LFU+WT   3 LFU+WB   4 FIFO+WT   5 FIFO+WB
+Actions are generated from simulator.cache.REPLACEMENT_POLICIES and
+WRITE_POLICIES (in that order).
 
 Observation: float32 vector of 11 values, every one in [0, 1].
     [0] hit_rate          hits / requests in the window just played
@@ -22,13 +22,9 @@ Before the first step the five window features are zero. The `phase` label is
 never part of the observation; it appears only in `info`, for plots.
 
 Reward, per window:
-    w_hit * hit_rate - w_latency * latency - w_writes * writes - w_switch * switches
-where latency = estimated_io_latency / (requests * worst-case cost per request),
-writes = backing-store writes / requests, and switches is 0 or 1. Everything the
-window caused is included: flushes from a WB -> WT switch, and, in the last window,
-the final flush of dirty blocks (end_trace). The default reward is just
--latency. Note that estimated_io_latency already contains switch overhead and
-write costs from the CostModel, so extra w_writes / w_switch terms double count them.
+    -estimated_io_latency / (requests * normalization cost per request)
+The CostModel includes hits, backing reads/writes, and configured switch costs.
+WB -> WT dirty flushes and the final end-of-trace flush are charged.
 """
 
 from __future__ import annotations
@@ -36,20 +32,17 @@ from __future__ import annotations
 import json
 import math
 from pathlib import Path
+from itertools import product
 from typing import NamedTuple
 
 import gymnasium as gym
 import numpy as np
 from gymnasium import spaces
 
-from simulator.cache import Cache, CostModel
+from simulator.cache import Cache, CostModel, REPLACEMENT_POLICIES, WRITE_POLICIES
 from workloads.generators import load_trace
 
-ACTIONS = (
-    ("LRU", "WT"), ("LRU", "WB"),
-    ("LFU", "WT"), ("LFU", "WB"),
-    ("FIFO", "WT"), ("FIFO", "WB"),
-)
+ACTIONS = tuple(product(REPLACEMENT_POLICIES, WRITE_POLICIES))
 N_ACTIONS = len(ACTIONS)
 WINDOW_FEATURES = ("hit_rate", "write_fraction", "locality", "dirty_ratio", "unique_key_ratio")
 N_WINDOW_FEATURES = len(WINDOW_FEATURES)
@@ -100,10 +93,6 @@ class CacheEnv(gym.Env):
         locality_lookback: int = None,
         initial_action: int = 0,
         trace_order: str = "random",
-        w_hit: float = 0.0,
-        w_latency: float = 1.0,
-        w_writes: float = 0.0,
-        w_switch: float = 0.0,
     ):
         """
         traces             list of DataFrames (SPARC trace schema) and/or CSV paths.
@@ -114,7 +103,6 @@ class CacheEnv(gym.Env):
         initial_action     policy pair in force at the start of every episode.
         trace_order        "random" (seeded, for training) or "sequential". For
                            evaluation, pass reset(options={"trace_index": i}).
-        w_*                reward weights (see module docstring).
         """
         super().__init__()
         traces = list(traces)
@@ -139,23 +127,15 @@ class CacheEnv(gym.Env):
         self.locality_lookback = lookback
         self.initial_action = initial_action
         self.trace_order = trace_order
-        self.w_hit, self.w_latency = w_hit, w_latency
-        self.w_writes, self.w_switch = w_writes, w_switch
 
         self.action_space = spaces.Discrete(N_ACTIONS)
         self.observation_space = spaces.Box(0.0, 1.0, shape=(OBS_SIZE,), dtype=np.float32)
-
-        cm = self.cost_model
-        # Worst case per request: a miss plus one backing write.
-        self._max_request_cost = max(cm.cache_hit_cost,
-                                     cm.backing_read_cost + cm.backing_write_cost) or 1.0
 
         self._cache = None
         self._trace = None
         self._trace_index = None
         self._pos = 0
         self._window_index = 0
-        self._action = initial_action
         self._last_seen = {}
         self._done = True
         self._next_sequential = 0
@@ -178,6 +158,13 @@ class CacheEnv(gym.Env):
         return cls([manifest_path.parent / t["path"] for t in entries], **kwargs)
 
     # --- inspection ---------------------------------------------------------
+    @property
+    def _action(self) -> int:
+        """Current action index, derived from the live cache policy."""
+        if self._cache is None:
+            return self.initial_action
+        return ACTIONS.index(self._cache.policy)
+
     @property
     def cache(self) -> Cache:
         """The live Cache of the current episode (for debugging and tests)."""
@@ -206,7 +193,6 @@ class CacheEnv(gym.Env):
         self._trace_index, self._trace = idx, self._traces[idx]
         self._pos = 0
         self._window_index = 0
-        self._action = self.initial_action
         self._last_seen = {}
         self._done = False
 
@@ -233,7 +219,6 @@ class CacheEnv(gym.Env):
         # Snapshot first, so a switch (and any WB -> WT flush) is charged to this window.
         before = cache.get_stats()
         cache.set_policy(*ACTIONS[action])
-        self._action = action
 
         keys = trace.keys[start:end].tolist()
         for key, size, is_write, rid in zip(
@@ -253,17 +238,16 @@ class CacheEnv(gym.Env):
         hit_rate = stats["hits"] / n
         features = (
             hit_rate,
-            float(trace.is_write[start:end].mean()),
+            stats["writes"] / n,
             locality,
             state["dirty_blocks"] / state["n_objects"] if state["n_objects"] else 0.0,
             len(set(keys)) / n,
         )
 
-        latency = stats["estimated_io_latency"] / (n * self._max_request_cost)
+        latency = stats["estimated_io_latency"] / n
         writes = stats["backing_store_writes"] / n
         switch = float(stats["switches"])
-        reward = (self.w_hit * hit_rate - self.w_latency * latency
-                  - self.w_writes * writes - self.w_switch * switch)
+        reward = -latency
 
         self._pos = end
         self._done = last_window
