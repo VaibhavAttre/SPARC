@@ -197,12 +197,7 @@ class Cache:
         self._freq[key] = 1
 
     def _pick_victim(self, _data, _req):
-        if self._replacement == "LRU":
-            victim = next(iter(self._recency))
-        elif self._replacement == "FIFO":
-            victim = next(iter(self._arrival))
-        else:  # LFU: lowest count; min() takes the first minimum, i.e. the LRU one
-            victim = min(self._recency, key=self._freq.__getitem__)
+        victim = self.next_victim()
         del self._recency[victim], self._arrival[victim], self._freq[victim]
         self.evictions += 1
         was_dirty = victim in self._dirty
@@ -259,6 +254,22 @@ class Cache:
             self._emit(type="access", request_id=lib_req.clock_time, key=key, op=op,
                        hit=hit, dirty=key in self._dirty)
         return hit
+
+    def next_victim(self):
+        """Key the active replacement policy would evict next, or None if the
+        cache is empty. Read-only. O(1) for LRU/FIFO, O(capacity) for LFU."""
+        if not self._recency:
+            return None
+        if self._replacement == "LRU":
+            return next(iter(self._recency))
+        if self._replacement == "FIFO":
+            return next(iter(self._arrival))
+        # LFU: lowest count; min() takes the first minimum, i.e. the LRU one
+        return min(self._recency, key=self._freq.__getitem__)
+
+    @property
+    def dirty_blocks(self) -> int:
+        return len(self._dirty)
 
     def get_entries(self) -> list:
         """Snapshot of every cached block, least recently used first. O(capacity):

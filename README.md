@@ -406,7 +406,14 @@ python -m visualization --workload mixed --capacity 64
 python -m visualization --trace data/zipf.csv --capacity 2000 --write-policy WB
 ```
 
-Keys: `space` pause, `right`/`N` step, `up`/`down` speed, `1`/`2`/`3` LRU/LFU/FIFO, `4`/`5` WT/WB, `C` colour mode (state / age / frequency), `F` flush dirty blocks, `R` reset, `Esc` quit. Hover a block for its key, access count and timestamps. Rendering lives only in `visualization/`; the simulator exposes `Cache.add_listener()` and `Cache.get_entries()` and pays nothing when no listener is attached.
+Keys: `space` pause, `right`/`N` step, `up`/`down` speed, `1`/`2`/`3` LRU/LFU/FIFO, `4`/`5` WT/WB, `C` colour mode (state / age / frequency), `G` next graph, `B` baseline comparison, `M` comparison metric, `F` flush dirty blocks, `R` reset, `Esc` quit. Hover a block for its key, access count, age and timestamps.
+
+- **Blocks** show address, access count, age (requests since last access) and clean/dirty, as far as the cell size allows. Once the cache is full, the block the active replacement policy would evict next is outlined in pink.
+- **Graphs** (click a tab or press `G`): rolling hit rate, I/O latency per request, backing writes per request, and dirty ratio.
+- **Event log** lists what each request did, plus policy switches and flushes.
+- **Baseline comparison** (`B`) runs the six fixed policy pairs on the same trace, next to your run: hit rate, average latency, backing writes and total I/O cost. Dirty blocks not yet written back are shown separately and included in the latency and cost figures. Playback waits while the baselines catch up.
+
+ Rendering lives only in `visualization/`; the simulator exposes `Cache.add_listener()` and `Cache.get_entries()` and pays nothing when no listener is attached.
 
 ---
 
@@ -544,7 +551,7 @@ Living list of things deliberately left for later. Move items up when they becom
 - [ ] **Million-block scale:** cell/pixel rendering from a numpy array and an aggregate mode (1 cell = N blocks, coloured by dirty fraction / mean age). The MVP draws one rectangle per occupied block: fine to tens of thousands of blocks, and the grid is clipped (with a warning) when it cannot fit the window.
 - [ ] **Event recording and replay** so the viewer can run natively on Windows without the simulator.
 - [ ] **Agent hook:** a controller interface (`choose(window_stats) -> action_id`) so the RL agent drives policy switching live; show RL reward and per-window latency/writes charts.
-- [ ] Per-window latency and backing-write charts (only rolling hit rate is charted now).
+- [ ] Per-agent-window latency and backing-write charts (the graphs currently use a rolling 1000-request window).
 - [ ] Screenshot / video export from the UI.
 
 ### Simulator

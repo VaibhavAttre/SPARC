@@ -5,7 +5,8 @@ import pytest
 pytest.importorskip("libcachesim")
 
 from simulator.cache import Cache
-from visualization.model import CacheModel, GridLayout, grid_layout
+from visualization.model import (CacheModel, Comparison, GridLayout, describe_access,
+                                 grid_layout, policy_metrics)
 
 
 class FakeClock:
@@ -138,7 +139,7 @@ def test_hit_history_is_bounded():
     model = CacheModel(cache)
     for i in range(10_000):
         cache.access(req(i, i % 3))
-    assert len(model.hit_history) <= 2000
+    assert len(model.history) <= 2000
 
 
 def test_slot_at():
@@ -151,26 +152,122 @@ def test_slot_at():
     assert model.slot_at(9, 0, lay) is None
 
 
-def test_recent_requests_and_description():
-    from visualization.model import describe_request
-    cache = Cache(capacity=1, write_policy="WB")
+def test_describe_access():
+    assert describe_access("R", True, "WT") == "Cache hit"
+    assert describe_access("R", False, "WT") == "Miss · block inserted"
+    assert describe_access("W", True, "WB") == "Hit · marked dirty"
+    assert describe_access("W", True, "WT") == "Hit · written through"
+    assert describe_access("R", False, "WB", [(4, True)]) == "Miss · evicted 4 (dirty, written back)"
+
+
+def test_event_log_records_requests_switches_and_flushes():
+    cache = Cache(capacity=2, write_policy="WB")
     model = CacheModel(cache)
     cache.access(req(0, 1, "W"))
-    cache.access(req(1, 2))                       # evicts dirty key 1
-    prev, cur = model.recent
-    assert (prev["key"], prev["hit"], prev["op"]) == (1, False, True and "W")
-    assert (cur["key"], cur["evicted"], cur["evicted_dirty"]) == (2, 1, True)
-    assert "evicted key 1 (dirty, written back)" in describe_request(cur)
-    assert "write deferred" in describe_request(prev)
-    cache.access(req(2, 2, "W"))
-    assert model.recent[-1]["evicted"] is None and model.recent[-1]["hit"] is True
-    assert len(model.recent) == 2
+    cache.access(req(1, 2, "W"))
+    cache.access(req(2, 3))                       # evicts dirty 1
+    assert model.log[-1] == (3, "R", "READ 3", "Miss · evicted 1 (dirty, written back)")
+    cache.set_policy("LFU", "WT")                 # one entry, including the flush
+    assert model.log[-1] == (3, "policy", "LRU → LFU, WB → WT",
+                             "Replacement changed · Flushed 1 dirty block")
+    cache.set_policy(write_policy="WB")
+    assert model.log[-1].detail == "Writes now deferred"
+    cache.access(req(3, 3, "W"))
+    cache.flush_all()
+    assert model.log[-1][1:] == ("flush", "FLUSH", "Flushed 1 dirty block")
+    assert len(model.log) == 7
 
 
-def test_describe_write_through_and_hit():
-    from visualization.model import describe_request
-    cache = Cache(capacity=2, write_policy="WT")
+@pytest.mark.parametrize("policy", ["LRU", "LFU", "FIFO"])
+def test_victim_is_the_block_actually_evicted(policy):
+    rng = random.Random(2)
+    cache = Cache(capacity=8, replacement=policy)
     model = CacheModel(cache)
-    cache.access(req(0, 1))
-    cache.access(req(1, 1, "W"))
-    assert describe_request(model.recent[-1]) == "HIT; written through to storage"
+    evicted = []
+    cache.add_listener(lambda ev: ev["type"] == "evict" and evicted.append(ev["key"]))
+    checked = 0
+    for i in range(1000):
+        predicted, before = model.victim, len(evicted)
+        assert (predicted is None) == (len(model.slot_of) < 8)
+        cache.access(req(i, rng.randrange(25)))
+        if len(evicted) > before:
+            assert evicted[-1] == predicted
+            checked += 1
+    assert checked > 100
+
+
+def test_victim_follows_a_policy_switch_and_age():
+    cache = Cache(capacity=3)
+    model = CacheModel(cache)
+    for i, k in enumerate([1, 2, 3, 1, 1, 2]):
+        cache.access(req(i, k))
+    assert model.victim == 3                      # LRU
+    cache.set_policy("FIFO")
+    assert model.victim == 1
+    cache.set_policy("LFU")
+    assert model.victim == 3
+    assert model.age(model.slots[model.slot_of[3]]) == 3
+    assert model.age(model.slots[model.slot_of[2]]) == 0
+
+
+def test_rolling_performance_metrics():
+    cache = Cache(capacity=2, write_policy="WB")
+    model = CacheModel(cache, rolling_window=2)
+    cache.access(req(0, 1, "W"))                  # miss: one read
+    assert model.history[-1] == (1, 0.0, 100.0, 0.0, 1.0)
+    cache.access(req(1, 1))                       # hit
+    cache.set_policy(write_policy="WT")           # flush, charged to the next request
+    cache.access(req(2, 1))                       # hit
+    assert model.history[-1] == (3, 1.0, (1 + 101) / 2, 0.5, 0.0)
+
+
+def test_comparison_runs_independent_fixed_policies():
+    rng = random.Random(3)
+    trace = [req(i, rng.randrange(30), rng.choice("RW")) for i in range(500)]
+    comp = Comparison(capacity=8)
+    assert len(comp.caches) == 6
+    assert comp.advance_to(200, trace.__getitem__)
+    assert comp.position == 200
+    assert not comp.advance_to(500, trace.__getitem__, deadline=0)   # budget spent
+    assert comp.position == 201
+    assert comp.advance_to(500, trace.__getitem__)
+    before = comp.results()
+    comp.finish()
+    comp.finish()
+    after = comp.results()
+    for (repl, write), cache in comp.caches.items():
+        alone = Cache(8, repl, write)
+        for r in trace:
+            alone.access(r)
+        alone.end_trace()
+        assert cache.get_stats() == alone.get_stats()
+        # pending writes are already counted in the cost before the final flush
+        assert before[(repl, write)]["total_cost"] == after[(repl, write)]["total_cost"]
+        assert after[(repl, write)]["pending_writes"] == 0
+    assert before[("LRU", "WB")]["pending_writes"] > 0
+    assert policy_metrics(Cache(2))["hit_rate"] == 0.0
+
+
+def test_viewer_keeps_baselines_level_with_playback():
+    pytest.importorskip("pygame")
+    pd = pytest.importorskip("pandas")
+    import pygame
+
+    from visualization.app import Viewer
+
+    rng = random.Random(4)
+    trace = pd.DataFrame([{**req(i, rng.randrange(30), rng.choice("RW")), "phase": "p"}
+                          for i in range(300)])
+    viewer = Viewer(trace, 8, "LRU", "WT", 0)
+    viewer.step(100)
+    assert viewer.comparison.position == 0        # closed view costs nothing
+    viewer.handle_key(pygame.K_b)
+    while viewer.comparison.position < viewer.i:
+        viewer.advance(0)
+    while not viewer.done:
+        viewer.step(50)
+        assert viewer.comparison.position == viewer.i
+    assert viewer.comparison.finished
+    assert viewer.comparison.results()[("LRU", "WT")] == policy_metrics(viewer.cache)
+    viewer.handle_key(pygame.K_r)
+    assert viewer.comparison.position == 0 and viewer.compare_open
