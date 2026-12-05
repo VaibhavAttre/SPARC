@@ -205,6 +205,7 @@ def test_estimated_io_latency_in_stats():
     cache.set_policy("LFU")        # 1 switch
     s = cache.get_stats()
     assert s["estimated_io_latency"] == 1 * 1 + 1 * 10 + 1 * 20 + 1 * 5
+    assert cm.latency_from_stats(s) == s["estimated_io_latency"]
 
 
 def test_eviction_bytes_and_split_switch_counters():

@@ -62,8 +62,8 @@ class CostModel:
 
     def latency_from_stats(self, stats: dict) -> float:
         """Latency for a `Cache.get_stats()` dict (cumulative, or a diff of two)."""
-        return self.latency(stats["hits"], stats["backing_reads"],
-                            stats["backing_writes"], stats["switches"])
+        return self.latency(stats["hits"], stats["backing_store_reads"],
+                            stats["backing_store_writes"], stats["switches"])
 
 
 def _field(req, name, default=None):
