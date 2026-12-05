@@ -176,6 +176,7 @@ class Viewer:
         surf.blit(img, rect)
         return rect
 
+
     def draw(self, screen, mouse):
         w, h = screen.get_size()
         panel_w = max(260, min(340, w // 4))
