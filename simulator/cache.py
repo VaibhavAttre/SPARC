@@ -62,8 +62,8 @@ class CostModel:
 
     def latency_from_stats(self, stats: dict) -> float:
         """Latency for a `Cache.get_stats()` dict (cumulative, or a diff of two)."""
-        return self.latency(stats["hits"], stats["backing_reads"],
-                            stats["backing_writes"], stats["switches"])
+        return self.latency(stats["hits"], stats["backing_store_reads"],
+                            stats["backing_store_writes"], stats["switches"])
 
 
 def _field(req, name, default=None):
@@ -89,9 +89,11 @@ class Cache:
         self._write_policy = _check(write_policy, WRITE_POLICIES, "write_policy")
 
         # Metadata for every replacement policy, kept current whichever is active.
+        # The OrderedDicts map key -> logical request_id (last access / insertion).
         self._recency = OrderedDict()  # least recently used first (LRU)
         self._arrival = OrderedDict()  # insertion order, never reordered (FIFO)
         self._freq = {}                # hits+1 per key (LFU)
+        self._listeners = []           # optional observers, see add_listener
         self._dirty = set()            # keys modified but not yet written back
         self._size = {}                # key -> size, for byte accounting
 
@@ -148,40 +150,64 @@ class Cache:
             write_policy, WRITE_POLICIES, "write_policy")
         if (new_repl, new_write) == self.policy:
             return
+        old = self.policy
         if self._write_policy == "WB" and new_write == "WT":
-            self.write_policy_flushes += self._flush_dirty()
+            self.write_policy_flushes += self._flush_dirty("policy_switch")
         if new_repl != self._replacement:
             self.replacement_switches += 1
         if new_write != self._write_policy:
             self.write_policy_switches += 1
         self._replacement, self._write_policy = new_repl, new_write
         self.switches += 1
+        if self._listeners:
+            self._emit(type="policy_change", old=old, new=self.policy)
+
+    # --- observers ---------------------------------------------------------
+    def add_listener(self, fn) -> None:
+        """Register `fn(event: dict)` to observe the cache (e.g. a visualizer).
+
+        Events (all dicts with a "type" key):
+          access        request_id, key, op, hit, dirty   (after the request is applied)
+          evict         key, dirty                        (before the new block is inserted)
+          flush         reason ("policy_switch"|"final"), keys
+          policy_change old, new                          ((replacement, write) pairs)
+        With no listener attached, nothing is built or called, so the simulator
+        runs at full speed during training and baseline runs.
+        """
+        self._listeners.append(fn)
+
+    def remove_listener(self, fn) -> None:
+        self._listeners.remove(fn)
+
+    def _emit(self, **event) -> None:
+        for fn in self._listeners:
+            fn(event)
 
     # --- libCacheSim hooks -------------------------------------------------
     def _on_hit(self, _data, req):
-        self._recency.move_to_end(req.obj_id)
-        self._freq[req.obj_id] += 1
+        key = req.obj_id
+        self._recency.move_to_end(key)
+        self._recency[key] = req.clock_time
+        self._freq[key] += 1
 
     def _on_miss(self, _data, req):  # fires when the object is inserted
         key = req.obj_id
-        self._recency[key] = None
-        self._arrival[key] = None
+        self._recency[key] = req.clock_time
+        self._arrival[key] = req.clock_time
         self._freq[key] = 1
 
     def _pick_victim(self, _data, _req):
-        if self._replacement == "LRU":
-            victim = next(iter(self._recency))
-        elif self._replacement == "FIFO":
-            victim = next(iter(self._arrival))
-        else:  # LFU: lowest count; min() takes the first minimum, i.e. the LRU one
-            victim = min(self._recency, key=self._freq.__getitem__)
+        victim = self.next_victim()
         del self._recency[victim], self._arrival[victim], self._freq[victim]
         self.evictions += 1
-        if victim in self._dirty:
+        was_dirty = victim in self._dirty
+        if was_dirty:
             self._dirty.discard(victim)
             self.dirty_evictions += 1
             self.bytes_written += self._size[victim]
         del self._size[victim]
+        if self._listeners:
+            self._emit(type="evict", key=victim, dirty=was_dirty)
         return victim
 
     # --- public API --------------------------------------------------------
@@ -224,18 +250,53 @@ class Cache:
             else:
                 self.wt_writes += 1
                 self.bytes_written += size
+        if self._listeners:
+            self._emit(type="access", request_id=lib_req.clock_time, key=key, op=op,
+                       hit=hit, dirty=key in self._dirty)
         return hit
 
-    def _flush_dirty(self) -> int:
+    def next_victim(self):
+        """Key the active replacement policy would evict next, or None if the
+        cache is empty. Read-only. O(1) for LRU/FIFO, O(capacity) for LFU."""
+        if not self._recency:
+            return None
+        if self._replacement == "LRU":
+            return next(iter(self._recency))
+        if self._replacement == "FIFO":
+            return next(iter(self._arrival))
+        # LFU: lowest count; min() takes the first minimum, i.e. the LRU one
+        return min(self._recency, key=self._freq.__getitem__)
+
+    @property
+    def dirty_blocks(self) -> int:
+        return len(self._dirty)
+
+    def get_entries(self) -> list:
+        """Snapshot of every cached block, least recently used first. O(capacity):
+        meant for visualization and debugging, not for per-request use in training.
+
+        Each entry: key, size, dirty, freq (access count), last_access and
+        inserted (both logical request_ids).
+        """
+        return [
+            {"key": k, "size": self._size[k], "dirty": k in self._dirty,
+             "freq": self._freq[k], "last_access": last,
+             "inserted": self._arrival[k]}
+            for k, last in self._recency.items()
+        ]
+
+    def _flush_dirty(self, reason: str) -> int:
         """Write every dirty block to the backing store. Returns how many."""
         n = len(self._dirty)
         self.bytes_written += sum(self._size[k] for k in self._dirty)
+        if self._listeners and n:
+            self._emit(type="flush", reason=reason, keys=sorted(self._dirty))
         self._dirty.clear()
         return n
 
     def flush_all(self) -> int:
         """Final flush: write all dirty blocks, counted as `final_flush_writes`."""
-        n = self._flush_dirty()
+        n = self._flush_dirty("final")
         self.final_flush_writes += n
         return n
 
