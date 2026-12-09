@@ -9,10 +9,12 @@ accounting, which is what the README's fairness rules ask for.
 """
 
 from __future__ import annotations
-
 import numpy as np
 
-_TOTALS = ("latency", "hits", "requests", "backing_writes", "switches")
+# Result name -> key of the env's info["stats"] (a Cache.diff dict). Each is summed over
+# the episode's windows, so run_episode never recomputes anything the cache already counts.
+_SUMMED_STATS = {"latency": "estimated_io_latency", "hits": "hits", "requests": "requests",
+                 "backing_writes": "backing_store_writes", "switches": "switches"}
 
 
 def run_episode(env, agent, learn: bool = True, seed=None, trace_index=None,
@@ -28,7 +30,7 @@ def run_episode(env, agent, learn: bool = True, seed=None, trace_index=None,
     options = None if trace_index is None else {"trace_index": trace_index}
     obs, info = env.reset(seed=seed, options=options)
     trace = info["trace"]
-    totals = dict.fromkeys(_TOTALS, 0.0)
+    totals = dict.fromkeys(_SUMMED_STATS, 0.0)
     total_reward, windows, actions, phases = 0.0, 0, [], []
 
     done = False
@@ -39,12 +41,8 @@ def run_episode(env, agent, learn: bool = True, seed=None, trace_index=None,
         if learn:
             agent.update(obs, action, reward, next_obs, terminated)
 
-        stats = info["stats"]
-        totals["latency"] += stats["estimated_io_latency"]
-        totals["hits"] += stats["hits"]
-        totals["requests"] += stats["requests"]
-        totals["backing_writes"] += stats["backing_store_writes"]
-        totals["switches"] += stats["switches"]
+        for name, field in _SUMMED_STATS.items():
+            totals[name] += info["stats"][field]
         total_reward += reward
         windows += 1
         if record:
@@ -79,7 +77,8 @@ def evaluate(env, agent, trace_indices=None) -> dict:
 
 def train(env, agent, episodes: int, seed: int = 0, eval_env=None, eval_every: int = 0,
           log=None) -> dict:
-    """Train for `episodes` episodes; optionally evaluate on `eval_env` every few.
+    """Train for `episodes` episodes; optionally evaluate on `eval_env` every few
+    episodes and after the last one.
 
     Returns {"train": [one dict per episode], "eval": [one summary per evaluation]}.
     `log` is an optional callable such as print.
@@ -92,7 +91,8 @@ def train(env, agent, episodes: int, seed: int = 0, eval_env=None, eval_every: i
         result.update(episode=episode, epsilon=epsilon)
         history["train"].append(result)
 
-        if eval_env is not None and eval_every and (episode + 1) % eval_every == 0:
+        last = episode + 1 == episodes
+        if eval_env is not None and eval_every and ((episode + 1) % eval_every == 0 or last):
             summary = evaluate(eval_env, agent)
             summary["episode"] = episode + 1
             history["eval"].append(summary)
