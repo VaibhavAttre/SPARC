@@ -4,6 +4,10 @@ Run from the repo root (inside WSL, where libcachesim is installed):
 
     python -m visualization --workload mixed --capacity 64
     python -m visualization --trace data/zipf.csv --capacity 2000
+    python -m visualization --agent results/tabular_q.npz --trace data/<some>.csv
+
+With --agent, a trained tabular Q agent picks the policy every window (greedy, no
+learning); window and capacity default to the values saved at training time.
 
 Keys:  space pause | right/N step | up/down speed | 1 LRU 2 LFU 3 FIFO | 4 WT 5 WB
        C colour mode | G next graph | B baseline comparison | M comparison metric
@@ -19,6 +23,7 @@ import time
 import pygame
 
 from simulator.cache import Cache
+from visualization.agent_driver import AgentDriver, read_settings
 from visualization.model import (VICTIM_REASONS, CacheModel, Comparison, grid_layout,
                                  policy_metrics)
 
@@ -77,7 +82,9 @@ class Fonts:
 
 
 class Viewer:
-    def __init__(self, trace, capacity, replacement, write_policy, speed_index):
+    def __init__(self, trace, capacity, replacement, write_policy, speed_index,
+                 driver=None):
+        self.driver = driver
         self.trace = trace
         self.n = len(trace)
         self.ids = trace["request_id"].tolist()
@@ -104,6 +111,8 @@ class Viewer:
         self.cache = Cache(self.capacity, *self.init_policy)
         self.model = CacheModel(self.cache)
         self.comparison = Comparison(self.capacity, self.cache.cost_model)
+        if self.driver:
+            self.driver.reset()
         self.i = 0
         self.acc = 0.0
         self.paused = True
@@ -141,7 +150,11 @@ class Viewer:
             # Playback waits for the baselines, so all compared caches stay level.
             if not self.sync_comparison(deadline) or self.i >= self.n:
                 break
+            if self.driver:
+                self.driver.decide(self.cache, self.i)
             self.cache.access(self.request_at(self.i))
+            if self.driver:
+                self.driver.note_request(self.keys[self.i])
             self.i += 1
             if time.perf_counter() > deadline:
                 self.acc = 0.0
@@ -627,7 +640,11 @@ def parse_args(argv=None):
     p.add_argument("--requests", type=int, default=20_000)
     p.add_argument("--keys", type=int, default=500, help="size of the key universe")
     p.add_argument("--seed", type=int, default=0)
-    p.add_argument("--capacity", type=int, default=64, help="cache size in blocks")
+    p.add_argument("--capacity", type=int, help="cache size in blocks (default 64, or the "
+                   "training capacity with --agent)")
+    p.add_argument("--agent", help="trained tabular agent .npz; it picks the policy each window")
+    p.add_argument("--window", type=int, help="requests per agent decision (default: the "
+                   "training window, else 1000)")
     p.add_argument("--replacement", default="LRU", choices=["LRU", "LFU", "FIFO"])
     p.add_argument("--write-policy", default="WT", choices=["WT", "WB"])
     p.add_argument("--speed", type=int, default=10, help="initial requests per second")
@@ -640,12 +657,19 @@ def parse_args(argv=None):
 def main(argv=None) -> int:
     args = parse_args(argv)
     trace = load_trace(args)
+    driver = None
+    saved = read_settings(args.agent) if args.agent else {}
+    if args.capacity is None:
+        args.capacity = saved.get("capacity", 64)
+    if args.agent:
+        driver = AgentDriver(args.agent, args.window or saved.get("window", 1000), args.capacity)
+        args.replacement, args.write_policy = "LRU", "WT"   # CacheEnv's initial action
     pygame.init()
     w, h = (int(v) for v in args.size.lower().split("x"))
     screen = pygame.display.set_mode((w, h), pygame.RESIZABLE)
     pygame.display.set_caption("SPARC cache visualizer")
     speed_index = min(range(len(SPEEDS)), key=lambda k: abs(SPEEDS[k] - args.speed))
-    viewer = Viewer(trace, args.capacity, args.replacement, args.write_policy, speed_index)
+    viewer = Viewer(trace, args.capacity, args.replacement, args.write_policy, speed_index, driver)
     viewer.paused = args.frames is None
     clock = pygame.time.Clock()
     frame, running = 0, True
