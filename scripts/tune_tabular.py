@@ -40,6 +40,7 @@ from agents.tabular import TabularQAgent  # noqa: E402
 from agents.train_loop import evaluate, train  # noqa: E402
 from environment.gym_env import ACTIONS, CacheEnv  # noqa: E402
 from simulator.cache import CostModel  # noqa: E402
+from agents.bins import collect_observations, quantile_edges  # noqa: E402
 
 
 # --------------------------------------------------------------------------- #
@@ -223,6 +224,13 @@ def main(argv=None) -> int:
         print(f"evaluating fixed baselines for dirty-cost {dc} ...", flush=True)
         baselines[dc] = evaluate_baselines(envs[dc][1])
 
+    edges = None
+    if args.quantile_bins:
+        first = next(iter(envs.values()))[0]
+        edges = quantile_edges(collect_observations(first))
+        print("bins per feature:", [len(e) + 1 for e in edges])
+
+    
     model_dir = args.out / "models" if args.save_models else None
     for i, cfg in enumerate(todo, 1):
         train_env, eval_env = envs[cfg["dirty_cost"]]

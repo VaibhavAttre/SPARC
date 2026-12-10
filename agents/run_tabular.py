@@ -25,6 +25,7 @@ from agents.tabular import TabularQAgent  # noqa: E402
 from agents.train_loop import train  # noqa: E402
 from environment.gym_env import CacheEnv  # noqa: E402
 from simulator.cache import CostModel  # noqa: E402
+from agents.bins import collect_observations, quantile_edges
 
 
 def main(argv=None) -> int:
@@ -43,14 +44,19 @@ def main(argv=None) -> int:
     p.add_argument("--alpha", type=float, default=0.05, help="learning-rate floor")
     args = p.parse_args(argv)
 
+    
+
     cost = CostModel(switch_overhead_cost=args.switch_cost,
                      dirty_residency_cost=args.dirty_cost)
     manifest = args.data / "manifest.json"
     train_env = CacheEnv.from_manifest(manifest, "train", window=args.window, cost_model=cost)
     val_env = CacheEnv.from_manifest(manifest, "val", window=args.window, cost_model=cost)
 
-    agent = TabularQAgent.for_env(train_env, seed=args.seed,
-                                  gamma=args.gamma, alpha=args.alpha)
+    edges = quantile_edges(collect_observations(train_env))
+    print("bins per feature:", [len(e) + 1 for e in edges])
+    agent = TabularQAgent.for_env(train_env, edges=edges, seed=args.seed,
+                                gamma=args.gamma, alpha=args.alpha)
+    
     history = train(train_env, agent, args.episodes, seed=args.seed,
                     eval_env=val_env, eval_every=args.eval_every, log=print)
 
