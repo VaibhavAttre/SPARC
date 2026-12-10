@@ -13,12 +13,20 @@ from pathlib import Path
 import numpy as np
 
 from agents.tabular import TabularQAgent
-from environment.gym_env import ACTIONS, N_ACTIONS, OBS_SIZE, N_WINDOW_FEATURES
+from environment.gym_env import ACTIONS, N_ACTIONS, OBS_SIZE, N_WINDOW_FEATURES, WINDOW_FEATURES
 from simulator.cache import Cache
 
 
+def is_dqn(agent_path) -> bool:
+    return str(agent_path).endswith(".pt")
+
+
 def read_settings(agent_path) -> dict:
-    """Training settings (window, capacity, ...) saved next to the .npz, or {}."""
+    """Training settings (window, capacity, ...): saved next to a tabular .npz, or inside
+    a DQN .pt checkpoint. {} if unknown."""
+    if is_dqn(agent_path):
+        from agents.dqn import read_meta
+        return read_meta(agent_path)
     hist = Path(agent_path).with_name(Path(agent_path).stem + "_history.json")
     if hist.exists():
         return json.loads(hist.read_text()).get("settings", {})
@@ -27,7 +35,13 @@ def read_settings(agent_path) -> dict:
 
 class AgentDriver:
     def __init__(self, agent_path, window: int, capacity: int):
-        self.agent = TabularQAgent.load(agent_path)
+        if is_dqn(agent_path):      # same select_action(obs, greedy=True) interface
+            from agents.dqn import DQNAgent, check_compatibility
+            self.agent = DQNAgent.load(agent_path)
+            check_compatibility(self.agent.meta, [list(a) for a in ACTIONS],
+                                [*WINDOW_FEATURES, *(f"policy_{'+'.join(a)}" for a in ACTIONS)])
+        else:
+            self.agent = TabularQAgent.load(agent_path)
         self.window = window
         self.lookback = capacity            # CacheEnv's default locality_lookback
         self.reset()
