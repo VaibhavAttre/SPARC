@@ -11,7 +11,10 @@ venv/
 data/*
 results/*
 !data/.gitkeep
+!data/results.txt
 !results/.gitkeep
+!results/sweep
+
 
 # Model checkpoints
 *.pt
