@@ -46,12 +46,18 @@ class CostModel:
     backing_read_cost: float = 100.0
     backing_write_cost: float = 100.0
     switch_overhead_cost: float = 0.0
+    dirty_residency_cost: float = 0.0
 
     def __post_init__(self):
         for name in ("cache_hit_cost", "backing_read_cost",
-                     "backing_write_cost", "switch_overhead_cost"):
+                     "backing_write_cost", "switch_overhead_cost", "dirty_residency_cost"):
             if getattr(self, name) < 0:
                 raise ValueError(f"{name} must be >= 0")
+
+    def dirty_penalty(self, dirty_block_requests) -> float:
+        """Durability penalty for a span: dirty blocks resident, summed over requests.
+        Reported separately from latency (it models risk, not time)."""
+        return dirty_block_requests * self.dirty_residency_cost
 
     def latency(self, hits=0, backing_reads=0, backing_writes=0, switches=0) -> float:
         """Latency for the given event counts. Pass per-window diffs for a window."""
@@ -112,6 +118,7 @@ class Cache:
         self.bytes_written = 0
         self.replacement_switches = 0
         self.write_policy_switches = 0
+        self.dirty_block_requests = 0
         self.switches = 0               # set_policy calls that changed the pair
 
         self._cache = PluginCache(
@@ -250,6 +257,7 @@ class Cache:
             else:
                 self.wt_writes += 1
                 self.bytes_written += size
+        self.dirty_block_requests += len(self._dirty)
         if self._listeners:
             self._emit(type="access", request_id=lib_req.clock_time, key=key, op=op,
                        hit=hit, dirty=key in self._dirty)
@@ -338,14 +346,15 @@ class Cache:
             "n_objects": len(self._recency),
             "replacement": self._replacement,
             "write_policy": self._write_policy,
+            "dirty_block_requests": self.dirty_block_requests,
         }
 
     # Keys of get_stats() that only ever grow; everything else is current state.
     CUMULATIVE = (
         "estimated_io_latency", "requests", "hits", "misses", "reads", "writes",
-        "evictions", "dirty_evictions", "backing_store_reads", "backing_store_writes",
-        "wt_writes", "write_policy_flushes", "final_flush_writes", "bytes_read",
+        "evictions", "dirty_evictions", "dirty_block_requests", "backing_store_reads", "backing_store_writes",
         "bytes_written", "switches", "replacement_switches", "write_policy_switches",
+        "wt_writes", "write_policy_flushes", "final_flush_writes", "bytes_read",
     )
 
     @staticmethod
@@ -357,3 +366,13 @@ class Cache:
         for k in Cache.CUMULATIVE:
             out[k] = after[k] - before[k]
         return out
+    
+    def close(self) -> None:
+        """Release the libCacheSim cache. Call this when you are done with a Cache.
+        The Cache hands its own methods to PluginCache as hooks and also holds the
+        PluginCache, so the two keep each other alive. Python's garbage collector cannot
+        see through the native PluginCache, so without close() every dropped Cache leaks
+        its libCacheSim memory (about 18 MB per 50,000-request episode when measured).
+        get_stats() and get_entries() still work afterwards; access() does not.
+        """
+        self._cache = None

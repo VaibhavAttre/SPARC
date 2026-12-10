@@ -22,7 +22,7 @@ Before the first step the five window features are zero. The `phase` label is
 never part of the observation; it appears only in `info`, for plots.
 
 Reward, per window:
-    -estimated_io_latency / (requests * normalization cost per request)
+    -estimated_io_latency / requests
 The CostModel includes hits, backing reads/writes, and configured switch costs.
 WB -> WT dirty flushes and the final end-of-trace flush are charged.
 """
@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import json
 import math
+from collections import deque
 from pathlib import Path
 from itertools import product
 from typing import NamedTuple
@@ -120,7 +121,13 @@ class CacheEnv(gym.Env):
         if lookback < 1:
             raise ValueError("locality_lookback must be >= 1")
 
-        self._traces = [_prepare(t, f"trace_{i}") for i, t in enumerate(traces)]
+        # Retain only trace sources (file paths or caller-supplied DataFrames).
+        # CSV files are read when an episode starts, not all at initialization.
+        self._trace_sources = traces
+        self._trace_names = [
+            Path(t).stem if isinstance(t, (str, Path)) else f"trace_{i}"
+            for i, t in enumerate(traces)
+        ]
         self.capacity = capacity
         self.window = window
         self.cost_model = cost_model if cost_model is not None else CostModel()
@@ -136,7 +143,8 @@ class CacheEnv(gym.Env):
         self._trace_index = None
         self._pos = 0
         self._window_index = 0
-        self._last_seen = {}
+        self._recent_keys = deque()
+        self._recent_counts = {}
         self._done = True
         self._next_sequential = 0
 
@@ -172,7 +180,7 @@ class CacheEnv(gym.Env):
 
     @property
     def trace_names(self) -> list:
-        return [t.name for t in self._traces]
+        return list(self._trace_names)
 
     # --- Gymnasium API ------------------------------------------------------
     def reset(self, *, seed=None, options=None):
@@ -180,20 +188,27 @@ class CacheEnv(gym.Env):
         options = options or {}
         if options.get("trace_index") is not None:
             idx = int(options["trace_index"])
-            if not 0 <= idx < len(self._traces):
-                raise IndexError(f"trace_index {idx} out of range (0..{len(self._traces) - 1})")
+            if not 0 <= idx < len(self._trace_sources):
+                raise IndexError(f"trace_index {idx} out of range (0..{len(self._trace_sources) - 1})")
         elif self.trace_order == "sequential":
-            idx = self._next_sequential % len(self._traces)
+            idx = self._next_sequential % len(self._trace_sources)
             self._next_sequential += 1
         else:
-            idx = int(self.np_random.integers(len(self._traces)))
+            idx = int(self.np_random.integers(len(self._trace_sources)))
 
         replacement, write_policy = ACTIONS[self.initial_action]
+        if self._cache is not None:
+            self._cache.close()          # free the previous episode's libCacheSim cache
+        replacement, write_policy = ACTIONS[self.initial_action]
         self._cache = Cache(self.capacity, replacement, write_policy, self.cost_model)
-        self._trace_index, self._trace = idx, self._traces[idx]
+        self._trace_index = idx
+        # Drop the previous episode's arrays before loading the next CSV.
+        self._trace = None
+        self._trace = _prepare(self._trace_sources[idx], f"trace_{idx}")
         self._pos = 0
         self._window_index = 0
-        self._last_seen = {}
+        self._recent_keys.clear()
+        self._recent_counts.clear()
         self._done = False
 
         info = {
@@ -247,7 +262,8 @@ class CacheEnv(gym.Env):
         latency = stats["estimated_io_latency"] / n
         writes = stats["backing_store_writes"] / n
         switch = float(stats["switches"])
-        reward = -latency
+        dirty_penalty = self.cost_model.dirty_penalty(stats["dirty_block_requests"]) / n
+        reward = -(latency + dirty_penalty)
 
         self._pos = end
         self._done = last_window
@@ -262,7 +278,7 @@ class CacheEnv(gym.Env):
             "phase": str(trace.phases[end - 1]),   # analysis only, never in the observation
             "stats": stats,
             "reward_terms": {"hit_rate": hit_rate, "latency": latency,
-                             "writes": writes, "switch": switch},
+                             "writes": writes, "switch": switch, "dirty_penalty": dirty_penalty},
         }
         return self._observation(features), float(reward), last_window, False, info
 
@@ -274,15 +290,28 @@ class CacheEnv(gym.Env):
         return np.clip(obs, 0.0, 1.0)
 
     def _window_locality(self, keys, start: int) -> float:
-        """Share of requests whose key appeared within the previous N requests.
+        """Fraction reused within the preceding locality_lookback requests.
 
-        The look-back crosses window boundaries, so the first requests of a window
-        can still count reuse of keys from the end of the previous one.
+        Keeps only the last N request keys, including duplicates. This measures
+        trace locality independently of which blocks are resident in the cache.
+        `start` remains in the signature for compatibility with step().
         """
-        last_seen, lookback, reused = self._last_seen, self.locality_lookback, 0
-        for pos, key in enumerate(keys, start):
-            prev = last_seen.get(key)
-            if prev is not None and pos - prev <= lookback:
+        reused = 0
+        for key in keys:
+            if key in self._recent_counts:
                 reused += 1
-            last_seen[key] = pos
+
+            self._recent_keys.append(key)
+            self._recent_counts[key] = self._recent_counts.get(key, 0) + 1
+
+            if len(self._recent_keys) > self.locality_lookback:
+                old = self._recent_keys.popleft()
+                self._recent_counts[old] -= 1
+                if self._recent_counts[old] == 0:
+                    del self._recent_counts[old]
+
         return reused / len(keys)
+    def close(self):
+        """Release the live cache (Gymnasium calls this when the env is closed)."""
+        if self._cache is not None:
+            self._cache.close()
