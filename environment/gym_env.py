@@ -262,7 +262,8 @@ class CacheEnv(gym.Env):
         latency = stats["estimated_io_latency"] / n
         writes = stats["backing_store_writes"] / n
         switch = float(stats["switches"])
-        reward = -latency
+        dirty_penalty = self.cost_model.dirty_penalty(stats["dirty_block_requests"]) / n
+        reward = -(latency + dirty_penalty)
 
         self._pos = end
         self._done = last_window
@@ -277,7 +278,7 @@ class CacheEnv(gym.Env):
             "phase": str(trace.phases[end - 1]),   # analysis only, never in the observation
             "stats": stats,
             "reward_terms": {"hit_rate": hit_rate, "latency": latency,
-                             "writes": writes, "switch": switch},
+                             "writes": writes, "switch": switch, "dirty_penalty": dirty_penalty},
         }
         return self._observation(features), float(reward), last_window, False, info
 

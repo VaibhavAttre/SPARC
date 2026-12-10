@@ -14,7 +14,7 @@ import numpy as np
 # Result name -> key of the env's info["stats"] (a Cache.diff dict). Each is summed over
 # the episode's windows, so run_episode never recomputes anything the cache already counts.
 _SUMMED_STATS = {"latency": "estimated_io_latency", "hits": "hits", "requests": "requests",
-                 "backing_writes": "backing_store_writes", "switches": "switches"}
+                 "backing_writes": "backing_store_writes", "switches": "switches", "dirty_block_requests": "dirty_block_requests"}
 
 
 def run_episode(env, agent, learn: bool = True, seed=None, trace_index=None,
@@ -58,6 +58,8 @@ def run_episode(env, agent, learn: bool = True, seed=None, trace_index=None,
         "hit_rate": totals["hits"] / totals["requests"] if totals["requests"] else 0.0,
         "backing_writes": totals["backing_writes"],
         "switches": totals["switches"],
+        "dirty_penalty": env.cost_model.dirty_penalty(totals["dirty_block_requests"]),
+        "latency_plus_penalty": totals["latency"] + env.cost_model.dirty_penalty(totals["dirty_block_requests"]),
     }
     if record:
         result.update(actions=actions, phases=phases)
@@ -70,7 +72,7 @@ def evaluate(env, agent, trace_indices=None) -> dict:
     per_trace = [run_episode(env, agent, learn=False, trace_index=i, record=True)
                  for i in indices]
     summary = {"per_trace": per_trace}
-    for key in ("reward", "latency", "hit_rate", "backing_writes", "switches"):
+    for key in ("reward", "latency", "hit_rate", "backing_writes", "switches", "dirty_penalty", "latency_plus_penalty"):
         summary[f"mean_{key}"] = float(np.mean([r[key] for r in per_trace]))
     return summary
 
