@@ -23,3 +23,4 @@ results/*
 # Editor / OS
 .vscode/
 .DS_Store
+.venv-wsl/
