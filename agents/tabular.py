@@ -36,7 +36,6 @@ class TabularQAgent:
         self,
         n_actions: int,
         bins=DEFAULT_BINS,
-        edges=None,
         alpha: float = 0.05,          # learning-rate FLOOR; the rate is max(alpha, 1/visits)
         gamma: float = 0.5,           # discount: low, so Q reflects the action, not the workload
         epsilon_start: float = 1.0,   # exploration rate at the start of training
@@ -51,13 +50,7 @@ class TabularQAgent:
         if not 0.0 <= epsilon_end <= epsilon_start <= 1.0 or not 0.0 < epsilon_decay <= 1.0:
             raise ValueError("need 0 <= epsilon_end <= epsilon_start <= 1 and 0 < decay <= 1")
 
-        if edges is not None:
-            self._edges = [np.asarray(e, dtype=float) for e in edges]
-            bins = tuple(len(e) + 1 for e in self._edges)
-        else:
-            self._edges = [np.linspace(0.0, 1.0, b + 1)[1:-1] for b in bins]
         self.bins = tuple(int(b) for b in bins)
-
         self.n_features = len(self.bins)
         self.n_actions = n_actions
         self.alpha, self.gamma = alpha, gamma
@@ -67,6 +60,8 @@ class TabularQAgent:
         self.seed = seed
         self.rng = np.random.default_rng(seed)
 
+        # Interior bin edges per feature, e.g. 4 bins -> [0.25, 0.5, 0.75].
+        self._edges = [np.linspace(0.0, 1.0, b + 1)[1:-1] for b in self.bins]
         # State = (one bin per feature, policy in force). One flat index per state.
         self._dims = (*self.bins, n_actions)
         self.n_states = int(np.prod(self._dims))
@@ -168,8 +163,7 @@ class TabularQAgent:
 
     # --- saving -----------------------------------------------------------------
     def _config(self) -> dict:
-        return {"n_actions": self.n_actions, "bins": list(self.bins),
-                "edges": [e.tolist() for e in self._edges], "alpha": self.alpha,
+        return {"n_actions": self.n_actions, "bins": list(self.bins), "alpha": self.alpha,
                 "gamma": self.gamma, "epsilon_start": self.epsilon_start,
                 "epsilon_end": self.epsilon_end, "epsilon_decay": self.epsilon_decay,
                 "seed": self.seed}

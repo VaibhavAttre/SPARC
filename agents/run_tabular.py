@@ -25,7 +25,6 @@ from agents.tabular import TabularQAgent  # noqa: E402
 from agents.train_loop import train  # noqa: E402
 from environment.gym_env import CacheEnv  # noqa: E402
 from simulator.cache import CostModel  # noqa: E402
-from agents.bins import collect_observations, quantile_edges
 
 
 def main(argv=None) -> int:
@@ -42,9 +41,8 @@ def main(argv=None) -> int:
                    help="CostModel dirty_residency_cost: penalty per dirty block per request")
     p.add_argument("--gamma", type=float, default=0.5)
     p.add_argument("--alpha", type=float, default=0.05, help="learning-rate floor")
+    p.add_argument("--epsilon-decay", type=float, default=0.99)
     args = p.parse_args(argv)
-
-    
 
     cost = CostModel(switch_overhead_cost=args.switch_cost,
                      dirty_residency_cost=args.dirty_cost)
@@ -52,11 +50,8 @@ def main(argv=None) -> int:
     train_env = CacheEnv.from_manifest(manifest, "train", window=args.window, cost_model=cost)
     val_env = CacheEnv.from_manifest(manifest, "val", window=args.window, cost_model=cost)
 
-    edges = quantile_edges(collect_observations(train_env))
-    print("bins per feature:", [len(e) + 1 for e in edges])
-    agent = TabularQAgent.for_env(train_env, edges=edges, seed=args.seed,
-                                gamma=args.gamma, alpha=args.alpha)
-    
+    agent = TabularQAgent.for_env(train_env, seed=args.seed,
+                                  gamma=args.gamma, alpha=args.alpha, epsilon_decay=args.epsilon_decay)
     history = train(train_env, agent, args.episodes, seed=args.seed,
                     eval_env=val_env, eval_every=args.eval_every, log=print)
 
@@ -64,7 +59,7 @@ def main(argv=None) -> int:
     agent.save(args.out / "tabular_q.npz")
     settings = {"episodes": args.episodes, "window": args.window, "seed": args.seed,
                 "capacity": train_env.capacity, "cost_model": asdict(cost),
-                "agent": agent._config()}
+                "agent": agent._config(), "epsilon_decay": args.epsilon_decay}
     (args.out / "tabular_q_history.json").write_text(json.dumps({"settings": settings, **history}))
 
     final = history["eval"][-1]
