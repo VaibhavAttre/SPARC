@@ -15,12 +15,12 @@ jupyter nbconvert --to notebook --execute project.ipynb --output project.ipynb  
 ```
 * **Linux / WSL / macOS only** — the simulator needs `libcachesim`, which has no native Windows build.
 * CPU only, no GPU, no network access needed. Start the kernel with `project/` as working directory (the notebook also copes with being opened one level up).
-* **Expected runtime: ≈ 25–30 s** (measured ≈ 27 s end to end, including imports; budget 60 s). It scales with CPU speed.
+* **Expected runtime: ≈ 35 s** (measured 35–39 s end to end on a loaded machine, ≈ 25 s on an idle one; budget 60 s). It scales with CPU speed.
 * `project.html` is the same notebook already executed (all tables and figures included) for reading without running anything.
 * Everything the notebook reads lives inside `project/`. Sizes: `data/` 3.1 MB (limit 5 MB), whole folder ≈ 14 MB.
 
 ## Provenance of results
-* **[LIVE]** numbers/figures are recomputed when the notebook runs (§6 live evaluation on 5 test traces, §8 and §10 timelines).
+* **[LIVE]** numbers/figures are recomputed when the notebook runs (§6 live evaluation on 4 test traces, §8 and §10 timelines).
 * **[SAVED]** numbers/figures come from earlier runs stored in `results/` (full 14-trace test evaluation, training histories, tuning sweeps).
 * **One shared environment.** Both agents are trained and evaluated with window K = 2000, switch cost 500, dirty cost 0.15, capacity 250 (the tabular agent's original settings). The DQN was **retrained for this** (same DQN hyper-parameters, 3 seeds, 500 episodes; `scripts/run_dqn.py --window 2000 --switch-cost 500 --dirty-cost 0.15 --seed {0,1,2}`), and the tabular agent was retrained with two more seeds (`agents/run_tabular.py`, same config as the shipped seed 0, 1000 episodes). An earlier DQN trained at K = 1000 / switch cost 0 was not comparable with the tabular agent; it and its evaluations are kept in `results/superseded_dqn_window1000_switch0/` for reference only.
 * Shipped checkpoints: `models/tabular_q.npz` (original seed 0) and `models/dqn_best.pt` (= `models/seeds/dqn_s2.pt`, the DQN seed with the lowest validation cost; selected on validation traces, not test). All six seeds are evaluated in `results/matched/`.
