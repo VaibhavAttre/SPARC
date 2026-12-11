@@ -1,0 +1,260 @@
+{
+ "num_requests": 50000,
+ "num_keys": 5000,
+ "capacity_ratio": 0.05,
+ "capacity": 250,
+ "base_seed": 0,
+ "traces": [
+  {
+   "split": "test",
+   "set": 0,
+   "workload": "zipf",
+   "seed": 2000000,
+   "path": "test/zipf_00.csv.gz",
+   "overrides": {
+    "alpha": 0.7
+   }
+  },
+  {
+   "split": "test",
+   "set": 0,
+   "workload": "temporal",
+   "seed": 2000000,
+   "path": "test/temporal_00.csv.gz",
+   "overrides": {
+    "mean_reuse_distance": 8.0
+   }
+  },
+  {
+   "split": "test",
+   "set": 0,
+   "workload": "scan",
+   "seed": 2000000,
+   "path": "test/scan_00.csv.gz",
+   "overrides": {}
+  },
+  {
+   "split": "test",
+   "set": 0,
+   "workload": "hot_shift",
+   "seed": 2000000,
+   "path": "test/hot_shift_00.csv.gz",
+   "overrides": {
+    "alpha": 0.7,
+    "shift_points": [
+     0.25,
+     0.5,
+     0.75
+    ],
+    "recurring": true
+   }
+  },
+  {
+   "split": "test",
+   "set": 0,
+   "workload": "write_ramp",
+   "seed": 2000000,
+   "path": "test/write_ramp_00.csv.gz",
+   "overrides": {
+    "alpha": 0.7,
+    "start_write_fraction": 0.05,
+    "end_write_fraction": 0.9,
+    "shape": "linear",
+    "step_at": 0.5
+   }
+  },
+  {
+   "split": "test",
+   "set": 0,
+   "workload": "write_dispersion",
+   "seed": 2000000,
+   "path": "test/write_dispersion_00.csv.gz",
+   "overrides": {
+    "alpha": 0.7,
+    "order": "repeated_first",
+    "switch_at": 0.7
+   }
+  },
+  {
+   "split": "test",
+   "set": 0,
+   "workload": "mixed",
+   "seed": 2000000,
+   "path": "test/mixed_00.csv.gz",
+   "overrides": {
+    "phases": [
+     {
+      "kind": "temporal",
+      "fraction": 0.2,
+      "write_fraction": 0.5,
+      "label": "temporal-write-heavy",
+      "params": {
+       "reuse_prob": 0.7,
+       "mean_reuse_distance": 40.0
+      }
+     },
+     {
+      "kind": "zipf",
+      "fraction": 0.3,
+      "write_fraction": 0.05,
+      "label": "zipf-read-heavy",
+      "params": {
+       "alpha": 1.3
+      }
+     },
+     {
+      "kind": "scan",
+      "fraction": 0.1,
+      "write_fraction": 0.1,
+      "label": "scan",
+      "params": {}
+     },
+     {
+      "kind": "temporal",
+      "fraction": 0.2,
+      "write_fraction": 0.3,
+      "label": "temporal-mixed",
+      "params": {
+       "reuse_prob": 0.85,
+       "mean_reuse_distance": 15.0
+      }
+     },
+     {
+      "kind": "zipf",
+      "fraction": 0.2,
+      "write_fraction": 0.6,
+      "label": "zipf-write-heavy",
+      "params": {
+       "alpha": 0.7
+      }
+     }
+    ]
+   }
+  },
+  {
+   "split": "test",
+   "set": 1,
+   "workload": "zipf",
+   "seed": 2000001,
+   "path": "test/zipf_01.csv.gz",
+   "overrides": {
+    "alpha": 1.3
+   }
+  },
+  {
+   "split": "test",
+   "set": 1,
+   "workload": "temporal",
+   "seed": 2000001,
+   "path": "test/temporal_01.csv.gz",
+   "overrides": {
+    "mean_reuse_distance": 60.0
+   }
+  },
+  {
+   "split": "test",
+   "set": 1,
+   "workload": "scan",
+   "seed": 2000001,
+   "path": "test/scan_01.csv.gz",
+   "overrides": {}
+  },
+  {
+   "split": "test",
+   "set": 1,
+   "workload": "hot_shift",
+   "seed": 2000001,
+   "path": "test/hot_shift_01.csv.gz",
+   "overrides": {
+    "alpha": 1.3,
+    "shift_points": [
+     0.6
+    ],
+    "recurring": false
+   }
+  },
+  {
+   "split": "test",
+   "set": 1,
+   "workload": "write_ramp",
+   "seed": 2000001,
+   "path": "test/write_ramp_01.csv.gz",
+   "overrides": {
+    "alpha": 1.3,
+    "start_write_fraction": 0.8,
+    "end_write_fraction": 0.05,
+    "shape": "linear",
+    "step_at": 0.5
+   }
+  },
+  {
+   "split": "test",
+   "set": 1,
+   "workload": "write_dispersion",
+   "seed": 2000001,
+   "path": "test/write_dispersion_01.csv.gz",
+   "overrides": {
+    "alpha": 1.3,
+    "order": "dispersed_first",
+    "switch_at": 0.3
+   }
+  },
+  {
+   "split": "test",
+   "set": 1,
+   "workload": "mixed",
+   "seed": 2000001,
+   "path": "test/mixed_01.csv.gz",
+   "overrides": {
+    "phases": [
+     {
+      "kind": "temporal",
+      "fraction": 0.2,
+      "write_fraction": 0.5,
+      "label": "temporal-write-heavy",
+      "params": {
+       "reuse_prob": 0.7,
+       "mean_reuse_distance": 40.0
+      }
+     },
+     {
+      "kind": "zipf",
+      "fraction": 0.3,
+      "write_fraction": 0.05,
+      "label": "zipf-read-heavy",
+      "params": {
+       "alpha": 1.3
+      }
+     },
+     {
+      "kind": "scan",
+      "fraction": 0.1,
+      "write_fraction": 0.1,
+      "label": "scan",
+      "params": {}
+     },
+     {
+      "kind": "temporal",
+      "fraction": 0.2,
+      "write_fraction": 0.3,
+      "label": "temporal-mixed",
+      "params": {
+       "reuse_prob": 0.85,
+       "mean_reuse_distance": 15.0
+      }
+     },
+     {
+      "kind": "zipf",
+      "fraction": 0.2,
+      "write_fraction": 0.6,
+      "label": "zipf-write-heavy",
+      "params": {
+       "alpha": 0.7
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "note": "test split only; timestamp column dropped (unused by the simulator) so files stay small"
+}
