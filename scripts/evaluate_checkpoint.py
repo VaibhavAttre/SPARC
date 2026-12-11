@@ -18,7 +18,12 @@ are used unless a flag overrides them (then a warning is printed), and a checkpo
 action mapping or feature order differs from the environment is rejected. Results then go to
 results/dqn_eval by default, so the tabular-only results are not overwritten.
 
-Outputs in --out (default results/test_eval): per_trace.csv, aggregate.csv, and
+Learned agents are trained on total cost = latency + dirty penalty, so every improvement is
+reported twice, for average latency and for total cost, each against its own best static pair
+(they can differ). per_trace_best_fixed.csv names the best fixed pair of every trace.
+
+Outputs in --out (default results/test_eval): per_trace.csv, aggregate.csv,
+per_trace_best_fixed.csv, and
 aggregate_latency.png, per_trace_improvement.png, hit_rate_and_writes.png.
 """
 
@@ -63,32 +68,69 @@ def run_all(env, learned: dict, seed: int) -> dict:
             for name, p in policies.items()}
 
 
+STATIC = [policy_name(i) for i in range(len(ACTIONS))]
+# metric -> (per-trace key, column prefix). Agents are trained on cost = latency + dirty penalty,
+# so both are reported; lower is better for both.
+METRICS = {"latency": "avg_latency", "cost": "total_cost"}
+
+
+def improvement(value: float, reference: float) -> float:
+    """Percent reduction versus `reference` (positive = better, lower is better)."""
+    return 100 * (1 - value / reference)
+
+
 def aggregate(results: dict, traces: list) -> list:
-    """One row per policy: mean over traces, plus latency improvement vs the best static
-    pair (lowest mean total cost among the six fixed pairs; positive = lower latency)."""
-    def mean(name, key): return float(np.mean([t[key] for t in results[name]]))
-    static = [policy_name(i) for i in range(len(ACTIONS))]
-    best = min(static, key=lambda n: mean(n, "total_cost"))
-    best_lat = np.array([t["avg_latency"] for t in results[best]])
+    """One row per policy: mean over traces, and improvement over the best static pair,
+    reported separately for latency and for total cost (latency + dirty penalty).
+    Each metric has its own best static pair (lowest mean of that metric); they can differ.
+    `wins_*` counts traces where the policy beats that pair; `vs_per_trace_best_*` is the mean
+    over traces of the improvement over the best fixed pair of THAT trace (hindsight, harder)."""
+    def col(name, key): return np.array([t[key] for t in results[name]])
+    best = {m: min(STATIC, key=lambda n: col(n, k).mean()) for m, k in METRICS.items()}
     rows = []
-    for name, per in results.items():
-        lat = np.array([t["avg_latency"] for t in per])
-        rows.append({"policy": name, **{k: mean(name, k) for k in
-                     ("hit_rate", "avg_latency", "total_cost", "backing_writes", "switches")},
-                     "latency_improvement_pct": 100 * (1 - mean(name, "avg_latency") / best_lat.mean()),
-                     "traces_beating_best_static": f"{int(np.sum(lat < best_lat))}/{len(traces)}",
-                     "best_static": best})
+    for name in results:
+        row = {"policy": name, **{k: float(col(name, k).mean()) for k in
+               ("hit_rate", "avg_latency", "total_cost", "backing_writes", "switches")}}
+        for m, k in METRICS.items():
+            ref = col(best[m], k)
+            per_trace_best = np.min([col(n, k) for n in STATIC], axis=0)
+            row[f"{m}_improvement_pct"] = improvement(col(name, k).mean(), ref.mean())
+            row[f"wins_vs_best_static_{m}"] = f"{int(np.sum(col(name, k) < ref))}/{len(traces)}"
+            row[f"vs_per_trace_best_{m}_pct"] = float(np.mean(
+                [improvement(v, b) for v, b in zip(col(name, k), per_trace_best)]))
+            row[f"best_static_{m}"] = best[m]
+        rows.append(row)
     return sorted(rows, key=lambda r: r["total_cost"])
 
 
-def per_trace_rows(results: dict, traces: list, best: str) -> list:
+def per_trace_rows(results: dict, traces: list) -> list:
+    """Per trace and policy: metrics plus improvement over THAT trace's best fixed pair,
+    for latency and for cost, with the pair named."""
     rows = []
     for j, trace in enumerate(traces):
-        best_lat = results[best][j]["avg_latency"]
+        best = {m: min(STATIC, key=lambda n: results[n][j][k]) for m, k in METRICS.items()}
         for name, per in results.items():
-            m = per[j]
-            rows.append({"trace": trace, "policy": name, **m,
-                         "latency_improvement_pct": 100 * (1 - m["avg_latency"] / best_lat)})
+            row = {"trace": trace, "policy": name, **per[j]}
+            for m, k in METRICS.items():
+                row[f"{m}_improvement_pct"] = improvement(per[j][k], results[best[m]][j][k])
+                row[f"best_fixed_{m}"] = best[m]
+            rows.append(row)
+    return rows
+
+
+def best_fixed_summary(results: dict, traces: list, learned: list) -> list:
+    """One row per trace and metric: the best fixed pair and each learned agent against it."""
+    rows = []
+    for j, trace in enumerate(traces):
+        for m, k in METRICS.items():
+            best = min(STATIC, key=lambda n: results[n][j][k])
+            row = {"trace": trace, "metric": m, "best_fixed": best,
+                   "best_fixed_value": results[best][j][k]}
+            for name in learned:
+                v = results[name][j][k]
+                row[f"{name} value"] = v
+                row[f"{name} vs best fixed %"] = improvement(v, row["best_fixed_value"])
+            rows.append(row)
     return rows
 
 
@@ -121,34 +163,37 @@ def plots(out: Path, agg: list, per_rows: list, traces: list) -> None:
     def color(n): return (accent if n == AGENT else dqn_color if n == DQN
                           else rand if n == "random" else grey)
     learned = [n for n in (AGENT, DQN) if n in names_all(agg)]
-    best = agg[0]["best_static"]
     names = [r["policy"] for r in agg]
 
-    # 1. aggregate average latency
-    fig, ax = plt.subplots(figsize=(8, 4.5))
-    vals = [r["avg_latency"] for r in agg]
-    ax.bar(names, vals, color=[color(n) for n in names])
-    for x, v in enumerate(vals):
-        ax.text(x, v, f"{v:.1f}", ha="center", va="bottom", fontsize=8)
-    ax.set_ylim(min(vals) * 0.9, max(vals) * 1.03)
-    ax.set_ylabel("average I/O latency per request (lower is better)")
-    ax.set_title(f"Held-out test traces (n={len(traces)}), mean over traces; best static = {best}")
-    plt.setp(ax.get_xticklabels(), rotation=30, ha="right")
+    # 1. aggregate latency and total cost
+    fig, axes = plt.subplots(1, 2, figsize=(13, 4.5))
+    for ax, key, label in ((axes[0], "avg_latency", "average I/O latency per request"),
+                           (axes[1], "total_cost", "total cost per trace (latency + dirty penalty)")):
+        vals = [r[key] for r in agg]
+        ax.bar(names, vals, color=[color(n) for n in names])
+        for x, v in enumerate(vals):
+            ax.text(x, v, f"{v:.1f}" if key == "avg_latency" else f"{v:.3g}", ha="center",
+                    va="bottom", fontsize=7)
+        ax.set_ylim(min(vals) * 0.9, max(vals) * 1.03)
+        ax.set_ylabel(label + " (lower is better)")
+        plt.setp(ax.get_xticklabels(), rotation=30, ha="right")
+    fig.suptitle(f"Held-out test traces (n={len(traces)}), mean over traces")
     fig.tight_layout(); fig.savefig(out / "aggregate_latency.png", dpi=200); plt.close(fig)
 
-    # 2. per-trace latency improvement of the agent over the best static pair
-    fig, ax = plt.subplots(figsize=(9, 4.5))
+    # 2. per-trace improvement over each trace's best fixed pair, latency and cost
+    fig, axes = plt.subplots(2, 1, figsize=(9, 8), sharex=True)
     width = 0.8 / len(learned)
-    for k, name in enumerate(learned):
-        imp = {r["trace"]: r["latency_improvement_pct"] for r in per_rows if r["policy"] == name}
-        ax.bar(np.arange(len(traces)) + k * width, [imp[t] for t in traces], width,
-               label=name, color=color(name))
-    ax.set_xticks(np.arange(len(traces)) + width * (len(learned) - 1) / 2, traces)
-    ax.axhline(0, color="black", lw=0.8)
-    ax.legend()
-    ax.set_ylabel(f"latency improvement over {best} (%)")
-    ax.set_title("learned agents vs best static policy, per trace (positive = agent better)")
-    plt.setp(ax.get_xticklabels(), rotation=45, ha="right", fontsize=8)
+    for ax, m in zip(axes, METRICS):
+        for k, name in enumerate(learned):
+            imp = {r["trace"]: r[f"{m}_improvement_pct"] for r in per_rows if r["policy"] == name}
+            ax.bar(np.arange(len(traces)) + k * width, [imp[t] for t in traces], width,
+                   label=name, color=color(name))
+        ax.axhline(0, color="black", lw=0.8)
+        ax.set_ylabel(f"{m} vs best fixed pair of the trace (%)")
+        ax.legend()
+    axes[0].set_title("learned agents vs the best fixed pair per trace (positive = agent better)")
+    axes[1].set_xticks(np.arange(len(traces)) + width * (len(learned) - 1) / 2, traces)
+    plt.setp(axes[1].get_xticklabels(), rotation=45, ha="right", fontsize=8)
     fig.tight_layout(); fig.savefig(out / "per_trace_improvement.png", dpi=200); plt.close(fig)
 
     # 3. hit rate and backing-store writes
@@ -227,22 +272,33 @@ def main(argv=None) -> int:
     results = run_all(env, learned, args.random_seed)
     traces = env.trace_names
     agg = aggregate(results, traces)
-    per_rows = per_trace_rows(results, traces, agg[0]["best_static"])
+    per_rows = per_trace_rows(results, traces)
+    summary = best_fixed_summary(results, traces, list(learned))
 
     args.out.mkdir(parents=True, exist_ok=True)
     write_csv(args.out / "aggregate.csv", agg)
     write_csv(args.out / "per_trace.csv", per_rows)
+    write_csv(args.out / "per_trace_best_fixed.csv", summary)
 
     cols = ["policy", "hit_rate", "avg_latency", "total_cost", "backing_writes", "switches",
-            "latency_improvement_pct"]
-    print(f"\nAGGREGATE (mean over {len(traces)} {args.split} traces); best static = {agg[0]['best_static']}; "
-          f"improvement = latency vs best static, positive is better")
+            "latency_improvement_pct", "cost_improvement_pct"]
+    print(f"\nAGGREGATE (mean over {len(traces)} {args.split} traces), sorted by total cost")
+    print(f"best static by total cost   = {agg[0]['best_static_cost']}   (cost_improvement_pct reference)")
+    print(f"best static by avg latency  = {agg[0]['best_static_latency']}   (latency_improvement_pct reference)")
+    print("improvements are percent reductions vs that pair; positive = better")
     print_table(agg, cols)
-    for ag in (r for r in agg if r["policy"] in learned):
-        print(f"{ag['policy']} beats the best static pair on {ag['traces_beating_best_static']} traces")
+    wcols = ["policy", "wins_vs_best_static_latency", "wins_vs_best_static_cost",
+             "vs_per_trace_best_latency_pct", "vs_per_trace_best_cost_pct"]
+    print("\nTRACE WINS vs the best static pair, and mean improvement vs each trace's own best fixed pair")
+    print_table([r for r in agg if r["policy"] in learned], wcols)
+
+    print("\nPER TRACE (improvements vs that trace's best fixed pair for the metric)")
+    pcols = cols[:-2] + ["latency_improvement_pct", "cost_improvement_pct"]
     for t in traces:
-        print(f"\n{t}")
-        print_table([r for r in per_rows if r["trace"] == t], cols[:1] + cols[1:])
+        rows = [r for r in per_rows if r["trace"] == t]
+        print(f"\n{t}   best fixed by cost: {rows[0]['best_fixed_cost']}   "
+              f"by latency: {rows[0]['best_fixed_latency']}")
+        print_table(rows, pcols)
 
     plots(args.out, agg, per_rows, traces)
     print(f"\nwrote tables and plots to {args.out}")

@@ -1,0 +1,12 @@
+# SPARC submission notebook (CPU only). Tested with Python 3.12 on Linux (WSL Ubuntu).
+numpy>=1.26
+pandas>=2.0
+matplotlib>=3.8
+gymnasium>=0.29
+torch>=2.2            # CPU build is enough:  pip install torch --index-url https://download.pytorch.org/whl/cpu
+# The cache simulator wraps libCacheSim, which has no Windows build: run on Linux / WSL / macOS (or Colab).
+libcachesim
+# Notebook tooling
+jupyter
+nbconvert
+ipykernel
