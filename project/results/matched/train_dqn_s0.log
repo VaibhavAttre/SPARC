@@ -1,0 +1,14 @@
+episode    50  epsilon 0.884  loss   13.635  train reward -1100.563  val reward -2184.139  val latency      4368278  val hit rate 0.390  *best
+episode   100  epsilon 0.765  loss   33.958  train reward -2803.631  val reward -1923.453  val latency      3201291  val hit rate 0.504  *best
+episode   150  epsilon 0.646  loss   48.545  train reward -2073.588  val reward -2184.139  val latency      4368278  val hit rate 0.390
+episode   200  epsilon 0.527  loss   59.379  train reward -2803.002  val reward -2184.139  val latency      4368278  val hit rate 0.390
+episode   250  epsilon 0.409  loss   68.188  train reward -1618.753  val reward -1891.522  val latency      3728356  val hit rate 0.509  *best
+episode   300  epsilon 0.290  loss   62.714  train reward -2807.045  val reward -1902.474  val latency      3804948  val hit rate 0.504
+episode   350  epsilon 0.171  loss   67.300  train reward -2182.417  val reward -1902.474  val latency      3804948  val hit rate 0.504
+episode   400  epsilon 0.052  loss   64.016  train reward -2825.330  val reward -1966.749  val latency      3770394  val hit rate 0.495
+episode   450  epsilon 0.050  loss   68.160  train reward -2282.772  val reward -1923.453  val latency      3201291  val hit rate 0.504
+episode   500  epsilon 0.050  loss   64.500  train reward -2775.180  val reward -1886.059  val latency      3720975  val hit rate 0.511  *best
+
+final validation: latency 3720975, total 3772118, hit rate 0.511, switches 6.1 per trace
+best validation: episode 500, total 3772118  -> dqn_best.pt
+saved to results/matched/dqn_s0

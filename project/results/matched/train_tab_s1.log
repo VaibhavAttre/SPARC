@@ -1,0 +1,24 @@
+episode    50  epsilon 0.782  train reward -2577.494  val reward -1922.049  val latency      3279057  val hit rate 0.499
+episode   100  epsilon 0.609  train reward -1178.630  val reward -1868.422  val latency      3162255  val hit rate 0.516
+episode   150  epsilon 0.474  train reward -2791.110  val reward -1886.283  val latency      3253871  val hit rate 0.516
+episode   200  epsilon 0.369  train reward -1902.421  val reward -1868.001  val latency      3143087  val hit rate 0.519
+episode   250  epsilon 0.287  train reward -2033.141  val reward -1856.104  val latency      3207302  val hit rate 0.514
+episode   300  epsilon 0.223  train reward -2779.314  val reward -1923.111  val latency      3165667  val hit rate 0.513
+episode   350  epsilon 0.174  train reward -1707.042  val reward -1901.949  val latency      3136475  val hit rate 0.516
+episode   400  epsilon 0.135  train reward -1853.565  val reward -1855.420  val latency      3223655  val hit rate 0.517
+episode   450  epsilon 0.105  train reward -2574.270  val reward -1866.274  val latency      3134997  val hit rate 0.523
+episode   500  epsilon 0.082  train reward -1465.529  val reward -1881.024  val latency      3191157  val hit rate 0.511
+episode   550  epsilon 0.064  train reward -1939.987  val reward -1862.446  val latency      3214924  val hit rate 0.515
+episode   600  epsilon 0.050  train reward -2665.002  val reward -1889.201  val latency      3237126  val hit rate 0.513
+episode   650  epsilon 0.050  train reward -1694.030  val reward -1888.518  val latency      3253430  val hit rate 0.514
+episode   700  epsilon 0.050  train reward -2237.160  val reward -1885.761  val latency      3190819  val hit rate 0.514
+episode   750  epsilon 0.050  train reward -1127.850  val reward -1880.148  val latency      3184956  val hit rate 0.515
+episode   800  epsilon 0.050  train reward -1108.268  val reward -1901.140  val latency      3261941  val hit rate 0.515
+episode   850  epsilon 0.050  train reward -1112.969  val reward -1899.239  val latency      3221245  val hit rate 0.512
+episode   900  epsilon 0.050  train reward -1890.523  val reward -1912.412  val latency      3278992  val hit rate 0.510
+episode   950  epsilon 0.050  train reward -2123.383  val reward -1892.145  val latency      3183800  val hit rate 0.519
+episode  1000  epsilon 0.050  train reward -1417.222  val reward -1831.143  val latency      3187570  val hit rate 0.520
+
+validation after 1000 episodes: latency 3187570, penalty 474716, total 3662286, hit rate 0.520, switches 9.9 per trace
+states visited: 93 of 648
+saved to results/matched/tab_s1

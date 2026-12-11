@@ -109,14 +109,19 @@ def summarize(df):
             "evictions": int(df["evictions"].sum()), "switches": int(df["switches"].sum())}
 
 
-def evaluate_agent(agent_name, agent, settings, frames, seed=0):
+def evaluate_agent(agent_name, agent, settings, frames, seed=0, reuse=None):
     """Agent + six fixed pairs + random on the same traces, one fresh env state per run.
-    Returns {(trace, policy): per-window DataFrame}."""
+    Returns {(trace, policy): per-window DataFrame}. If `reuse` (the result of an earlier call
+    under identical settings) is given, its fixed / random rollouts are copied, not recomputed."""
     env = make_env(frames, settings)
     out = {}
     for i, trace in enumerate(frames):
-        policies = {name: Fixed(k) for k, name in enumerate(POLICY_NAMES)}
-        policies[RANDOM] = RandomPolicy(len(ACTIONS), seed=seed)
+        policies = {}
+        if reuse is None:
+            policies = {name: Fixed(k) for k, name in enumerate(POLICY_NAMES)}
+            policies[RANDOM] = RandomPolicy(len(ACTIONS), seed=seed)
+        else:
+            out.update({k: v for k, v in reuse.items() if k[0] == trace and k[1] != agent_name and k[1] not in AGENT_COLORS})
         policies[agent_name] = agent
         for name, pol in policies.items():
             out[(trace, name)] = rollout(env, pol, i)
@@ -170,7 +175,7 @@ def _roll(df, span=5000):
 def timeline_figure(runs, trace, spans, fixed_name, title=None, hit_cost=True):
     """Policy timeline, rolling hit rate, rolling cost/request, cumulative cost vs the best fixed
     pair and cumulative switches, all on one request axis. `runs` = {agent: {(trace, policy): df}}
-    (each agent evaluated under its own training settings); `fixed_name` = {agent: best fixed pair}."""
+    (both agents are evaluated under the same settings); `fixed_name` = {agent: best fixed pair}."""
     import matplotlib.pyplot as plt
     from matplotlib.patches import Patch
     agents = list(runs)

@@ -1,4 +1,4 @@
-WARNING: models/tabular_q_history.json not found; window/switch/dirty cost are NOT verified against training.
+training settings read from results/matched/tab_s2/tabular_q_history.json
 window=2000  switch-cost=500.0  dirty-cost=0.15  initial policy=LRU+WT
 capacity=250  test traces=14
 
@@ -7,7 +7,7 @@ best static by total cost   = LRU+WB   (cost_improvement_pct reference)
 best static by avg latency  = LRU+WB   (latency_improvement_pct reference)
 improvements are percent reductions vs that pair; positive = better
 policy            hit_rate  avg_latency  total_cost  backing_writes    switches  latency_improvement_pct  cost_improvement_pct
-tabular Q            0.519       63.898  3681708.457        7584.571      15.357                   -2.815                 1.995
+tabular Q            0.523       62.695  3623061.221        7204.214       9.357                   -0.878                 3.557
 LRU+WB               0.516       62.149  3756671.468        6612.857       1.000                    0.000                 0.000
 LRU+WT               0.516       75.438  3771894.286       13262.357       0.000                  -21.383                -0.405
 random               0.500       70.900  3815501.714       10106.214      19.929                  -14.081                -1.566
@@ -18,7 +18,7 @@ LFU+WB               0.408       74.204  5008855.489        7315.571       1.000
 
 TRACE WINS vs the best static pair, and mean improvement vs each trace's own best fixed pair
 policy          wins_vs_best_static_latency  wins_vs_best_static_cost  vs_per_trace_best_latency_pct  vs_per_trace_best_cost_pct
-tabular Q                              2/14                      9/14                        -11.600                      -5.408
+tabular Q                              2/14                     10/14                         -9.069                      -3.723
 
 PER TRACE (improvements vs that trace's best fixed pair for the metric)
 
@@ -31,7 +31,7 @@ FIFO+WB              0.190       99.962  5403639.400        9396.000       1.000
 LFU+WT               0.305       89.865  4493228.000       10003.000       1.000                   -6.712                 0.000
 LFU+WB               0.305       84.213  5745071.900        7177.000       1.000                    0.000               -27.861
 random               0.220       97.296  5157317.000        9434.000      17.000                  -15.536               -14.780
-tabular Q            0.248       94.868  4899619.400        9571.000      25.000                  -12.653                -9.045
+tabular Q            0.248       94.188  4999727.500        9231.000      25.000                  -11.845               -11.273
 
 temporal_00   best fixed by cost: LRU+WT   by latency: LRU+WB
 policy            hit_rate  avg_latency  total_cost  backing_writes    switches  latency_improvement_pct  cost_improvement_pct
@@ -42,7 +42,7 @@ FIFO+WB              0.810       28.344  2237284.700        4282.000       1.000
 LFU+WT               0.369       83.397  4169857.000        9966.000       1.000                 -194.435              -110.108
 LFU+WB               0.369       79.329  5671416.100        7932.000       1.000                 -180.073              -185.768
 random               0.777       38.605  2218056.850        7691.000      18.000                  -36.297               -11.762
-tabular Q            0.810       28.334  2256880.700        4277.000       2.000                   -0.035               -13.718
+tabular Q            0.810       28.741  2244342.100        4480.000       2.000                   -1.469               -13.086
 
 scan_00   best fixed by cost: LRU+WT   by latency: LRU+WT
 policy            hit_rate  avg_latency  total_cost  backing_writes    switches  latency_improvement_pct  cost_improvement_pct
@@ -53,7 +53,7 @@ FIFO+WB              0.000      109.916  5681041.300        4953.000       1.000
 LFU+WT               0.000      109.916  5495800.000        4953.000       1.000                   -0.009                -0.009
 LFU+WB               0.000      109.916  5681041.300        4953.000       1.000                   -0.009                -3.380
 random               0.000      110.126  5577886.300        4953.000      22.000                   -0.200                -1.503
-tabular Q            0.000      110.156  5597228.650        4953.000      25.000                   -0.227                -1.855
+tabular Q            0.000      109.946  5503937.500        4953.000       4.000                   -0.036                -0.157
 
 hot_shift_00   best fixed by cost: LRU+WT   by latency: LFU+WB
 policy            hit_rate  avg_latency  total_cost  backing_writes    switches  latency_improvement_pct  cost_improvement_pct
@@ -64,7 +64,7 @@ FIFO+WB              0.191       99.773  5392536.850        9336.000       1.000
 LFU+WT               0.206       99.554  4977682.000        9951.000       1.000                   -3.869                -1.167
 LFU+WB               0.206       95.846  6244713.700        8097.000       1.000                    0.000               -26.918
 random               0.218       97.562  5107625.200        9464.000      21.000                   -1.791                -3.808
-tabular Q            0.238       95.604  4954641.900        9461.000      25.000                    0.252                -0.699
+tabular Q            0.241       94.735  4991418.350        9201.000      24.000                    1.158                -1.446
 
 write_ramp_00   best fixed by cost: LFU+WT   by latency: LFU+WB
 policy            hit_rate  avg_latency  total_cost  backing_writes    switches  latency_improvement_pct  cost_improvement_pct
@@ -75,7 +75,7 @@ FIFO+WB              0.192      121.974  7016644.300       20496.000       1.000
 LFU+WT               0.298      117.718  5885915.000       23620.000       1.000                  -13.284                 0.000
 LFU+WB               0.298      103.914  6651723.900       16718.000       1.000                    0.000               -13.011
 random               0.232      120.196  6459961.150       21492.000      22.000                  -15.669                -9.753
-tabular Q            0.235      119.315  6462236.600       21187.000      25.000                  -14.821                -9.792
+tabular Q            0.245      118.427  6382955.650       21228.000      25.000                  -13.966                -8.445
 
 write_dispersion_00   best fixed by cost: LFU+WB   by latency: LFU+WB
 policy            hit_rate  avg_latency  total_cost  backing_writes    switches  latency_improvement_pct  cost_improvement_pct
@@ -86,7 +86,7 @@ FIFO+WB              0.370       77.294  4186561.250        6982.000       1.000
 LFU+WT               0.459       94.771  4738540.000       20091.000       1.000                  -42.674               -29.147
 LFU+WB               0.459       66.425  3669113.550        5918.000       1.000                    0.000                 0.000
 random               0.402       83.318  4298031.800       11462.000      20.000                  -25.432               -17.141
-tabular Q            0.409       81.389  4231038.150       10793.000      25.000                  -22.527               -15.315
+tabular Q            0.418       72.446  3744541.600        6809.000      21.000                   -9.065                -2.056
 
 mixed_00   best fixed by cost: LRU+WT   by latency: LRU+WB
 policy            hit_rate  avg_latency  total_cost  backing_writes    switches  latency_improvement_pct  cost_improvement_pct
@@ -97,7 +97,7 @@ FIFO+WB              0.595       58.925  3716051.650        8919.000       1.000
 LFU+WT               0.272      103.592  5179623.000       15278.000       1.000                  -83.139               -47.844
 LFU+WB               0.272       98.896  6757251.700       12930.000       1.000                  -74.837               -92.874
 random               0.604       66.014  3566135.850       12795.000      20.000                  -16.704                -1.789
-tabular Q            0.605       59.359  3695604.600        9563.000      16.000                   -4.940                -5.485
+tabular Q            0.611       58.743  3673229.950        9581.000       6.000                   -3.850                -4.846
 
 zipf_01   best fixed by cost: LFU+WT   by latency: LFU+WB
 policy            hit_rate  avg_latency  total_cost  backing_writes    switches  latency_improvement_pct  cost_improvement_pct
@@ -108,7 +108,7 @@ FIFO+WB              0.819       25.165  1808276.150        3118.000       1.000
 LFU+WT               0.881       32.755  1637741.000        9973.000       1.000                 -110.198                 0.000
 LFU+WB               0.881       15.583  2167413.650        1387.000       1.000                    0.000               -32.342
 random               0.853       28.825  1687257.400        6524.000      21.000                  -84.978                -3.023
-tabular Q            0.852       19.750  1718664.400        2026.000       2.000                  -26.740                -4.941
+tabular Q            0.852       20.276  1722147.750        2289.000       2.000                  -30.116                -5.154
 
 temporal_01   best fixed by cost: LRU+WT   by latency: LRU+WB
 policy            hit_rate  avg_latency  total_cost  backing_writes    switches  latency_improvement_pct  cost_improvement_pct
@@ -119,7 +119,7 @@ FIFO+WB              0.806       28.938  2232047.300        4360.000       1.000
 LFU+WT               0.165      103.711  5185557.000       10025.000       1.000                 -261.972              -158.736
 LFU+WB               0.165      101.415  6677353.300        8877.000       1.000                 -253.958              -233.170
 random               0.701       45.351  2670852.950        7253.000      20.000                  -58.282               -33.264
-tabular Q            0.808       29.676  2265056.800        4789.000       5.000                   -3.573               -13.016
+tabular Q            0.808       29.164  2292028.250        4553.000       2.000                   -1.787               -14.362
 
 scan_01   best fixed by cost: LRU+WT   by latency: LRU+WT
 policy            hit_rate  avg_latency  total_cost  backing_writes    switches  latency_improvement_pct  cost_improvement_pct
@@ -130,7 +130,7 @@ FIFO+WB              0.000      110.036  5689178.050        5013.000       1.000
 LFU+WT               0.000      110.036  5501800.000        5013.000       1.000                   -0.009                -0.009
 LFU+WB               0.000      110.036  5689178.050        5013.000       1.000                   -0.009                -3.415
 random               0.000      110.246  5606521.600        5013.000      22.000                   -0.200                -1.913
-tabular Q            0.000      110.276  5605925.950        5013.000      25.000                   -0.227                -1.902
+tabular Q            0.000      110.066  5510894.500        5013.000       4.000                   -0.036                -0.174
 
 hot_shift_01   best fixed by cost: LRU+WB   by latency: LRU+WB
 policy            hit_rate  avg_latency  total_cost  backing_writes    switches  latency_improvement_pct  cost_improvement_pct
@@ -141,7 +141,7 @@ FIFO+WB              0.816       25.586  1824128.100        3161.000       1.000
 LFU+WT               0.794       41.372  2068605.000        9989.000       1.000                 -104.896               -19.227
 LFU+WB               0.794       25.918  2710261.750        2262.000       1.000                  -28.360               -56.210
 random               0.838       30.134  1800942.450        6486.000      17.000                  -49.242                -3.800
-tabular Q            0.847       20.363  1739717.000        2087.000       2.000                   -0.847                -0.271
+tabular Q            0.847       20.859  1739936.350        2335.000       2.000                   -3.304                -0.284
 
 write_ramp_01   best fixed by cost: LRU+WB   by latency: LFU+WB
 policy            hit_rate  avg_latency  total_cost  backing_writes    switches  latency_improvement_pct  cost_improvement_pct
@@ -152,7 +152,7 @@ FIFO+WB              0.818       29.156  2429273.750        5065.000       1.000
 LFU+WT               0.882       55.272  2763598.000       21288.000       1.000                 -206.217               -22.015
 LFU+WB               0.882       18.050  2681581.700        2677.000       1.000                    0.000               -18.394
 random               0.845       41.199  2528612.050       12297.000      22.000                 -128.248               -11.641
-tabular Q            0.843       29.453  2353678.950        6407.000      10.000                  -63.175                -3.917
+tabular Q            0.849       26.133  2349190.400        5079.000       3.000                  -44.782                -3.719
 
 write_dispersion_01   best fixed by cost: LRU+WB   by latency: LFU+WB
 policy            hit_rate  avg_latency  total_cost  backing_writes    switches  latency_improvement_pct  cost_improvement_pct
@@ -163,7 +163,7 @@ FIFO+WB              0.749       38.363  2413531.000        6231.000       1.000
 LFU+WT               0.789       62.347  3117332.000       20206.000       1.000                  -84.399               -36.057
 LFU+WB               0.789       33.811  3221413.550        5938.000       1.000                    0.000               -40.600
 random               0.767       52.694  2764028.250       14258.000      16.000                  -55.849               -20.637
-tabular Q            0.775       36.377  2087766.200        6478.000      10.000                   -7.589                 8.879
+tabular Q            0.787       35.173  1885159.050        6543.000       5.000                   -4.031                17.722
 
 mixed_01   best fixed by cost: LRU+WT   by latency: LRU+WB
 policy            hit_rate  avg_latency  total_cost  backing_writes    switches  latency_improvement_pct  cost_improvement_pct
@@ -174,6 +174,6 @@ FIFO+WB              0.595       58.907  3719205.600        8882.000       1.000
 LFU+WT               0.299      101.063  5053140.000       15317.000       1.000                  -78.393               -43.837
 LFU+WB               0.299       95.507  6556442.700       12539.000       1.000                  -68.586               -86.629
 random               0.544       71.034  3973795.150       12365.000      21.000                  -25.388               -13.114
-tabular Q            0.603       59.655  3675859.100        9579.000      18.000                   -5.301                -4.633
+tabular Q            0.610       58.830  3683348.150        9564.000       6.000                   -3.844                -4.846
 
-wrote tables and plots to project/results/eval_tabular_native
+wrote tables and plots to results/matched/eval_tab_s2
