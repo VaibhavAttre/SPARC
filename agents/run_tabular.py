@@ -41,6 +41,7 @@ def main(argv=None) -> int:
                    help="CostModel dirty_residency_cost: penalty per dirty block per request")
     p.add_argument("--gamma", type=float, default=0.5)
     p.add_argument("--alpha", type=float, default=0.05, help="learning-rate floor")
+    p.add_argument("--epsilon-decay", type=float, default=0.99)
     args = p.parse_args(argv)
 
     cost = CostModel(switch_overhead_cost=args.switch_cost,
@@ -50,7 +51,7 @@ def main(argv=None) -> int:
     val_env = CacheEnv.from_manifest(manifest, "val", window=args.window, cost_model=cost)
 
     agent = TabularQAgent.for_env(train_env, seed=args.seed,
-                                  gamma=args.gamma, alpha=args.alpha)
+                                  gamma=args.gamma, alpha=args.alpha, epsilon_decay=args.epsilon_decay)
     history = train(train_env, agent, args.episodes, seed=args.seed,
                     eval_env=val_env, eval_every=args.eval_every, log=print)
 
@@ -58,7 +59,7 @@ def main(argv=None) -> int:
     agent.save(args.out / "tabular_q.npz")
     settings = {"episodes": args.episodes, "window": args.window, "seed": args.seed,
                 "capacity": train_env.capacity, "cost_model": asdict(cost),
-                "agent": agent._config()}
+                "agent": agent._config(), "epsilon_decay": args.epsilon_decay}
     (args.out / "tabular_q_history.json").write_text(json.dumps({"settings": settings, **history}))
 
     final = history["eval"][-1]

@@ -24,3 +24,5 @@ results/*
 .vscode/
 .DS_Store
 .venv-wsl/
+results/sweep/window_sweep.png
+results/sweep/alpha_sweep.png
