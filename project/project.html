@@ -7796,7 +7796,7 @@ a.anchor-link {
 <!-- End of mermaid configuration --></head>
 <body class="jp-Notebook" data-jp-theme-light="true" data-jp-theme-name="JupyterLab Light">
 <main>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=1ad45ebe">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=a96a93d8">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7806,12 +7806,50 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=459dae4d">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=2711a700">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
 <div class="jp-InputPrompt jp-InputArea-prompt">In [1]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="cm-editor cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="kn">import</span> <span class="nn">importlib</span><span class="o">,</span> <span class="nn">importlib.util</span><span class="o">,</span> <span class="nn">subprocess</span><span class="o">,</span> <span class="nn">sys</span>
+<span class="n">NEEDED</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"numpy"</span><span class="p">,</span> <span class="s2">"pandas"</span><span class="p">,</span> <span class="s2">"matplotlib"</span><span class="p">,</span> <span class="s2">"gymnasium"</span><span class="p">,</span> <span class="s2">"torch"</span><span class="p">,</span> <span class="s2">"libcachesim"</span><span class="p">]</span>
+<span class="n">missing</span> <span class="o">=</span> <span class="p">[</span><span class="n">m</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">NEEDED</span> <span class="k">if</span> <span class="n">importlib</span><span class="o">.</span><span class="n">util</span><span class="o">.</span><span class="n">find_spec</span><span class="p">(</span><span class="n">m</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">]</span>
+<span class="k">if</span> <span class="n">missing</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"installing missing packages:"</span><span class="p">,</span> <span class="n">missing</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">subprocess</span><span class="o">.</span><span class="n">check_call</span><span class="p">([</span><span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">,</span> <span class="s2">"-m"</span><span class="p">,</span> <span class="s2">"pip"</span><span class="p">,</span> <span class="s2">"install"</span><span class="p">,</span> <span class="s2">"-q"</span><span class="p">,</span> <span class="o">*</span><span class="n">missing</span><span class="p">])</span>
+        <span class="n">importlib</span><span class="o">.</span><span class="n">invalidate_caches</span><span class="p">()</span>
+    <span class="k">except</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">CalledProcessError</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"automatic install failed (libcachesim needs Linux / WSL / macOS); see requirements.txt"</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"all required packages already installed"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell-outputWrapper">
+<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
+</div>
+<div class="jp-OutputArea jp-Cell-outputArea">
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
+<pre>all required packages already installed
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=fe0a6e34">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [2]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="kn">import</span> <span class="nn">time</span>
@@ -7853,7 +7891,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=3ffa5423">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=15a35840">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7863,12 +7901,12 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=119faa6f">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=3f646d21">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [2]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [3]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">SET</span> <span class="o">=</span> <span class="n">H</span><span class="o">.</span><span class="n">load_settings</span><span class="p">()</span>
@@ -7989,7 +8027,7 @@ observation: ['hit_rate', 'write_fraction', 'locality', 'dirty_ratio', 'unique_k
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=d79dcf5e">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=d057fc5c">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7999,12 +8037,12 @@ observation: ['hit_rate', 'write_fraction', 'locality', 'dirty_ratio', 'unique_k
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=aaeea768">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=e9c0f825">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [3]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [4]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">FAMILY</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"zipf"</span><span class="p">:</span> <span class="s2">"Zipf popularity"</span><span class="p">,</span> <span class="s2">"temporal"</span><span class="p">:</span> <span class="s2">"temporal locality"</span><span class="p">,</span> <span class="s2">"scan"</span><span class="p">:</span> <span class="s2">"sequential scan"</span><span class="p">,</span>
@@ -8359,12 +8397,12 @@ observation: ['hit_rate', 'write_fraction', 'locality', 'dirty_ratio', 'unique_k
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=babdc041">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=7aaafb50">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [4]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [5]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">rep</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"scan_00"</span><span class="p">:</span> <span class="s2">"sequential scan"</span><span class="p">,</span> <span class="s2">"zipf_00"</span><span class="p">:</span> <span class="s2">"Zipf"</span><span class="p">,</span> <span class="s2">"temporal_00"</span><span class="p">:</span> <span class="s2">"temporal locality"</span><span class="p">,</span> <span class="s2">"mixed_00"</span><span class="p">:</span> <span class="s2">"mixed phases"</span><span class="p">}</span>
@@ -8401,7 +8439,7 @@ observation: ['hit_rate', 'write_fraction', 'locality', 'dirty_ratio', 'unique_k
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=dccd5a7d">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=89b7f45c">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8411,12 +8449,12 @@ observation: ['hit_rate', 'write_fraction', 'locality', 'dirty_ratio', 'unique_k
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=b06ec476">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=4c8c618f">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [5]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [6]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">c</span> <span class="o">=</span> <span class="n">Cache</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="s2">"LRU"</span><span class="p">,</span> <span class="s2">"WB"</span><span class="p">)</span>
@@ -8555,7 +8593,7 @@ observation: ['hit_rate', 'write_fraction', 'locality', 'dirty_ratio', 'unique_k
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=a488b1a7">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=a9365176">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8565,12 +8603,12 @@ observation: ['hit_rate', 'write_fraction', 'locality', 'dirty_ratio', 'unique_k
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=fe12f941">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=0d2ffcb3">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [6]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [7]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="kn">from</span> <span class="nn">environment.gym_env</span> <span class="kn">import</span> <span class="n">CacheEnv</span>
@@ -8727,7 +8765,7 @@ observation: ['hit_rate', 'write_fraction', 'locality', 'dirty_ratio', 'unique_k
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=3314cb09">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=4eb33853">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8737,12 +8775,12 @@ observation: ['hit_rate', 'write_fraction', 'locality', 'dirty_ratio', 'unique_k
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=3d6fd22e">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=4a3b0c9c">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [7]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [8]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="kn">from</span> <span class="nn">agents.tabular</span> <span class="kn">import</span> <span class="n">TabularQAgent</span>
@@ -8780,7 +8818,7 @@ DQN       : (64, 64) MLP, 5,318 parameters, device = cpu, training mode = False,
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=8760a1fd">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=a43bbba3">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8790,12 +8828,12 @@ DQN       : (64, 64) MLP, 5,318 parameters, device = cpu, training mode = False,
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=ba06f687">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=63f146ff">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [8]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [9]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">LIVE</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"zipf_00"</span><span class="p">,</span> <span class="s2">"temporal_00"</span><span class="p">,</span> <span class="s2">"write_dispersion_01"</span><span class="p">,</span> <span class="s2">"mixed_00"</span><span class="p">]</span>
@@ -8974,12 +9012,12 @@ DQN       : (64, 64) MLP, 5,318 parameters, device = cpu, training mode = False,
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=a518bc74">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=8370bfa0">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [9]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [10]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">AGENTS</span><span class="p">:</span>
@@ -9228,7 +9266,7 @@ DQN       : (64, 64) MLP, 5,318 parameters, device = cpu, training mode = False,
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=701fea8f">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=f75ea6bd">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9238,12 +9276,12 @@ DQN       : (64, 64) MLP, 5,318 parameters, device = cpu, training mode = False,
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=506c86eb">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=09b7d649">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [10]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [11]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">SAVED</span> <span class="o">=</span> <span class="p">{</span><span class="n">H</span><span class="o">.</span><span class="n">TABULAR</span><span class="p">:</span> <span class="n">ROOT</span> <span class="o">/</span> <span class="s2">"results"</span> <span class="o">/</span> <span class="s2">"matched"</span> <span class="o">/</span> <span class="s2">"eval_tab_s0"</span><span class="p">,</span> <span class="n">H</span><span class="o">.</span><span class="n">DQN</span><span class="p">:</span> <span class="n">ROOT</span> <span class="o">/</span> <span class="s2">"results"</span> <span class="o">/</span> <span class="s2">"matched"</span> <span class="o">/</span> <span class="s2">"eval_dqn_s2"</span><span class="p">}</span>
@@ -9613,12 +9651,12 @@ DQN       : (64, 64) MLP, 5,318 parameters, device = cpu, training mode = False,
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=2876b59e">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=344f54fa">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [11]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [12]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="k">def</span> <span class="nf">bars_two</span><span class="p">(</span><span class="n">metric</span><span class="p">,</span> <span class="n">ylabel</span><span class="p">,</span> <span class="n">fmt</span><span class="p">,</span> <span class="n">title</span><span class="p">):</span>
@@ -9665,12 +9703,12 @@ DQN       : (64, 64) MLP, 5,318 parameters, device = cpu, training mode = False,
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=6d601f1e">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=ff483b55">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [12]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [13]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">tr_names</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">BF</span><span class="p">[</span><span class="n">H</span><span class="o">.</span><span class="n">DQN</span><span class="p">][</span><span class="n">BF</span><span class="p">[</span><span class="n">H</span><span class="o">.</span><span class="n">DQN</span><span class="p">]</span><span class="o">.</span><span class="n">metric</span> <span class="o">==</span> <span class="s2">"cost"</span><span class="p">]</span><span class="o">.</span><span class="n">trace</span><span class="p">)</span>
@@ -9703,12 +9741,12 @@ DQN       : (64, 64) MLP, 5,318 parameters, device = cpu, training mode = False,
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=0ff218b7">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=fc3f37e0">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [13]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [14]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">GROUP</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"zipf"</span><span class="p">:</span> <span class="s2">"stationary"</span><span class="p">,</span> <span class="s2">"temporal"</span><span class="p">:</span> <span class="s2">"stationary"</span><span class="p">,</span> <span class="s2">"scan"</span><span class="p">:</span> <span class="s2">"stationary"</span><span class="p">,</span> <span class="s2">"hot_shift"</span><span class="p">:</span> <span class="s2">"one regime change"</span><span class="p">,</span>
@@ -9804,7 +9842,7 @@ DQN       : (64, 64) MLP, 5,318 parameters, device = cpu, training mode = False,
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=ad161bc9">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=7e3170f9">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9814,12 +9852,12 @@ DQN       : (64, 64) MLP, 5,318 parameters, device = cpu, training mode = False,
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=99daee53">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=66340e7b">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [14]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [15]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">MS</span> <span class="o">=</span> <span class="p">{}</span>
@@ -10071,7 +10109,7 @@ DQN       : (64, 64) MLP, 5,318 parameters, device = cpu, training mode = False,
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=a0a114ef">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=f6189e3d">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -10081,12 +10119,12 @@ DQN       : (64, 64) MLP, 5,318 parameters, device = cpu, training mode = False,
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=f49d8d2f">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=09510414">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [15]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [16]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">TR</span> <span class="o">=</span> <span class="s2">"mixed_00"</span>
@@ -10344,7 +10382,7 @@ DQN       : (64, 64) MLP, 5,318 parameters, device = cpu, training mode = False,
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=507dfbe3">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=91b268b4">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -10354,12 +10392,12 @@ DQN       : (64, 64) MLP, 5,318 parameters, device = cpu, training mode = False,
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=92cfd566">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=03cb7ecb">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [16]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [17]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">HT</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">((</span><span class="n">ROOT</span> <span class="o">/</span> <span class="s2">"models"</span> <span class="o">/</span> <span class="s2">"tabular_q_history.json"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">())</span>
@@ -10400,7 +10438,7 @@ DQN       : (64, 64) MLP, 5,318 parameters, device = cpu, training mode = False,
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=140e7772">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c01720b3">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -10410,12 +10448,12 @@ DQN       : (64, 64) MLP, 5,318 parameters, device = cpu, training mode = False,
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=ec72d2e1">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=3002af9a">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [17]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [18]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">g</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">([{</span><span class="o">**</span><span class="n">r</span><span class="p">[</span><span class="s2">"cfg"</span><span class="p">],</span> <span class="s2">"total"</span><span class="p">:</span> <span class="n">r</span><span class="p">[</span><span class="s2">"result"</span><span class="p">][</span><span class="s2">"total"</span><span class="p">]}</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">l</span><span class="p">)</span> <span class="k">for</span> <span class="n">l</span> <span class="ow">in</span> <span class="nb">open</span><span class="p">(</span><span class="n">ROOT</span> <span class="o">/</span> <span class="s2">"results/sweep/gamma_dirty_cost_sweep.jsonl"</span><span class="p">)</span> <span class="k">if</span> <span class="n">l</span><span class="o">.</span><span class="n">strip</span><span class="p">())])</span>
@@ -10539,12 +10577,12 @@ DQN       : (64, 64) MLP, 5,318 parameters, device = cpu, training mode = False,
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=2fc774b2">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=8698bf8d">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [18]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [19]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">runs</span> <span class="o">=</span> <span class="p">[]</span>
@@ -10586,7 +10624,7 @@ DQN       : (64, 64) MLP, 5,318 parameters, device = cpu, training mode = False,
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=61c45763">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c6e3cf7e">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -10597,7 +10635,7 @@ DQN       : (64, 64) MLP, 5,318 parameters, device = cpu, training mode = False,
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=a318788e">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=1837fd5c">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -10607,12 +10645,12 @@ DQN       : (64, 64) MLP, 5,318 parameters, device = cpu, training mode = False,
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=ca709b32">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=62356e15">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [19]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [20]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="k">def</span> <span class="nf">case_table</span><span class="p">(</span><span class="n">trs</span><span class="p">):</span>
@@ -10862,12 +10900,12 @@ DQN       : (64, 64) MLP, 5,318 parameters, device = cpu, training mode = False,
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cd3ef87c">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=24f48626">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [20]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [21]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">SUCC</span><span class="p">,</span> <span class="n">FAIL</span> <span class="o">=</span> <span class="s2">"write_dispersion_01"</span><span class="p">,</span> <span class="s2">"temporal_00"</span>
@@ -11191,7 +11229,7 @@ DQN       : (64, 64) MLP, 5,318 parameters, device = cpu, training mode = False,
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=84c82c2c">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=72f12d80">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -11203,7 +11241,7 @@ DQN       : (64, 64) MLP, 5,318 parameters, device = cpu, training mode = False,
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=670cc6b2">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=15fbf7de">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -11214,12 +11252,12 @@ Limitations: 14 synthetic traces, one cost model (dirty weight 0.15), 3 seeds, u
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=3f0aeaec">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=1dfc256d">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [21]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [22]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">elapsed</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="n">T0</span>
@@ -11236,7 +11274,7 @@ Limitations: 14 synthetic traces, one cost model (dirty weight 0.15), 3 seeds, u
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>total notebook execution time: 34.8 s  (requirement: &lt; 60 s, CPU only)
+<pre>total notebook execution time: 42.9 s  (requirement: &lt; 60 s, CPU only)
 </pre>
 </div>
 </div>

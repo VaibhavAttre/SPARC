@@ -10,7 +10,7 @@ Two agents are provided: a tabular Q-learner and a DQN (11→64→64→6). `proj
 ```bash
 cd project
 python -m venv .venv && source .venv/bin/activate      # Linux / WSL / macOS, Python >= 3.10
-pip install -r requirements.txt
+pip install -r requirements.txt      # optional: the notebook's first cell installs any missing package itself
 jupyter nbconvert --to notebook --execute project.ipynb --output project.ipynb   # or: jupyter lab project.ipynb -> Run All
 ```
 * **Linux / WSL / macOS only** — the simulator needs `libcachesim`, which has no native Windows build.
