@@ -26,3 +26,7 @@ results/*
 .venv-wsl/
 results/sweep/window_sweep.png
 results/sweep/alpha_sweep.png
+
+# Ship the pretrained checkpoints used by project/project.ipynb
+!project/models/*.pt
+!project/models/seeds/*.pt
