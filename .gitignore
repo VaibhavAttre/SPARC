@@ -1,32 +1,4 @@
-# Python
 __pycache__/
 *.py[cod]
-.pytest_cache/
-
-# Virtual environment
-venv/
+.ipynb_checkpoints/
 .venv/
-
-# Generated data and outputs (reproducible from seeds; keep the folders via .gitkeep)
-data/*
-results/*
-!data/.gitkeep
-!data/results.txt
-!results/.gitkeep
-!results/sweep
-
-
-# Model checkpoints
-*.pt
-*.pth
-
-# Editor / OS
-.vscode/
-.DS_Store
-.venv-wsl/
-results/sweep/window_sweep.png
-results/sweep/alpha_sweep.png
-
-# Ship the pretrained checkpoints used by project/project.ipynb
-!project/models/*.pt
-!project/models/seeds/*.pt
