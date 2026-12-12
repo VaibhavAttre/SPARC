@@ -10,14 +10,6 @@ pip install -r requirements.txt                     # optional: the notebook's f
 jupyter nbconvert --to notebook --execute project.ipynb --output project.ipynb   # or open in jupyter lab -> Run All
 ```
 * Linux / WSL / macOS only (`libcachesim` has no Windows build). CPU only, no network needed.
-* Runtime ≈ 35 s (25–50 s depending on machine load; budget 60 s). `project.html` is the already-executed notebook.
-* Everything the notebook reads is inside `project/` (≈ 14 MB, `data/` 3.1 MB).
-
-## Provenance
-* **[LIVE]** numbers are recomputed when the notebook runs (§6 on 4 test traces, §8/§10 timelines). **[SAVED]** numbers come from `results/` (full 14-trace evaluation, training histories, sweeps).
-* **Shared environment:** both agents use window K = 2000, switch cost 500, dirty cost 0.15, capacity 250. The DQN was retrained for this (same hyper-parameters, seeds 0–2, 500 episodes); the tabular agent got two extra seeds (1000 episodes). The earlier DQN (K = 1000, switch cost 0) was not comparable and is kept only in `results/superseded_dqn_window1000_switch0/`.
-* Shipped models: `models/tabular_q.npz` (tabular seed 0) and `models/dqn_best.pt` (DQN seed 2, lowest validation cost, chosen on validation not test).
-* `results/matched/` was produced with the unchanged `src/scripts/evaluate_checkpoint.py`.
 
 ## Files
 | Path | Description |
