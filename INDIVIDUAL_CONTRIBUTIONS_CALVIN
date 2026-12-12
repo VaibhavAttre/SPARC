@@ -1,0 +1,14 @@
+Individual Contributions
+
+Project Title:   Smart Policy Adaption for Replacement Caches (SPARC)
+Student Name: Calvin Zhang, calvincz, calvincz@uci.edu
+
+My contributions:
+Data generation: I wrote generators.py and generate_split.py, both of which created the simulated cache traces, which were the actual data our models used
+Data cleaning: Processed the output to be both suitable for libcacheSim and parsed correctly by our agents
+Gymnasium Environment: In gym_env.py, I set up the Gymnasium environment so that episodes can be cleanly run by the agents, and all results are generated correctly
+Agents/tabular.py, train_loop.py, run_tabular.py: Created the TabularAgent and its inner workings, ran it against the environment
+Visualizations: Helped assist with fine-tuning the visualization to include more advanced statistics
+Assisted with modification of state, action representation in Cache.py to be more realistic and accurate. 
+Tune_tabular.py: Tuned tabular agent parameters and penalty values, generated results saved to results/sweep
+Contributed to majority of Google Slides presentation creation
