@@ -1,0 +1,39 @@
+Individual Contributions
+
+Project Title:   Smart Policy Adaption for Replacement Caches (SPARC)
+
+Individual Contribution Assessment - Vaibhav Attre
+
+My primary contribution to SPARC involved developing the cache simulation infrastructure, assisting in the reinforcement learning agent evaluation,
+implementing the DQN Agent, and the interactive visualization. I helped developing the cache simulator using LibCacheSim, incorporating LRU, LFU, 
+and FIFO replacement policies alongside write-back and write-through policies. This involved implementing the policy switching, dirty-block management, 
+cache statistic tracking, and the cost model. 
+
+For the evaluation, I developed the infrastructure alongside Calvin to compare trained agents against fixed policy combinations and random policy 
+selection across the unseen/validation workloads. I also worked on generating performance metrics, graphs, and comparisons to better understand the 
+limitations and strengths of our model. 
+
+Additionally, I also developed the interactive Pygame visualization, which allowed us to observe cache behavior, policy transitions, and performance
+metrics throughout a workload. 
+
+Calvin and me jointly worked on integrating the cache simulator with the RL environment, designing the observation space and reward function (and 
+how it evolved), determining the appropriate penalties, and conducting final experiments. We frequently discussed our results, specially why agents 
+were struggling to outperform write-back policies and how we need to change our cost function to account for tradeoffs between performance and the 
+dirty block residency. 
+
+Overall, while we divided implementation responsibilities, both of us contributed significantly to the experimental design, technical decisions,
+and final evaluation for SPARC. 
+
+Individual Contribution Assessment - Calvin Zhang
+
+My contributions:
+Data generation: I wrote generators.py and generate_split.py, both of which created the simulated cache traces, which were the actual data our models used
+Data cleaning: Processed the output to be both suitable for libcacheSim and parsed correctly by our agents
+Gymnasium Environment: In gym_env.py, I set up the Gymnasium environment so that episodes can be cleanly run by the agents, and all results are generated correctly
+Agents/tabular.py, train_loop.py, run_tabular.py: Created the TabularAgent and its inner workings, ran it against the environment
+Visualizations: Helped assist with fine-tuning the visualization to include more advanced statistics
+Assisted with modification of state, action representation in Cache.py to be more realistic and accurate. 
+Tune_tabular.py: Tuned tabular agent parameters and penalty values, generated results saved to results/sweep
+Contributed to majority of Google Slides presentation creation
+
+
